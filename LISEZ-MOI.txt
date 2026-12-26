@@ -15,4 +15,4 @@ puis « Emporter » ici, colle le code et « Récupérer ce code ».
 
 Cette copie n'est pas reliée à Claude : elle connaît les mots du dictionnaire de base,
 et les personnages répondent avec des phrases prévues à l'avance.
-Pour une mise à jour : renvoie simplement les nouveaux fichiers sur GitHub, ils remplacent les anciens.
+Pour une mise à jour : remplace les fichiers et change le numéro dans sw.js (soit-1 devient soit-2).
