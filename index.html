@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Soit</title>
+<meta name="claude:search" content="Jeu de réflexion et de plateforme en français. Le joueur guide une petite flamme et écrit n'importe quel mot pour faire apparaître l'objet, avec son poids, sa matière et ses pouvoirs. Vingt-sept pages, dont huit avec des mots interdits et sept histoires où Claude joue un personnage à aider, un mode sans fin, des temps à battre, des tenues à débloquer, une page du jour, un mode libre, une collection illustrée et des pages inventées par Claude. Décors colorés faits de lettres géantes. Proche de Scribblenauts, bac à sable physique.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png">
+<meta name="theme-color" content="#2c1140"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Soit"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>@font-face{font-family:"Abril Fatface";src:url(abril-fatface-latin-400-normal.woff2);font-display:block}@font-face{font-family:"Familjen Grotesk";font-weight:500;src:url(familjen-grotesk-latin-500-normal.woff2)}@font-face{font-family:"Familjen Grotesk";font-weight:700;src:url(familjen-grotesk-latin-700-normal.woff2)}</style>
+<style>
+:root{color-scheme:light;--encre:#2a1033;--papier:#fffaf0;--rouge:#e8402f;--fat:"Abril Fatface",Didot,"Bodoni MT",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#ffd03a;color:var(--encre);font:500 17px/1.45 "Familjen Grotesk",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:700 17px/1.1 "Familjen Grotesk",system-ui,sans-serif;color:inherit;cursor:pointer;border:0;min-height:44px;padding:10px 18px;border-radius:6px;background:var(--papier);touch-action:manipulation}
+button.fort{background:var(--encre);color:var(--papier)}
+button:hover{background:#fff}button.fort:hover{background:#4a2258}
+:focus-visible{outline:3px solid var(--rouge);outline-offset:3px}
+[hidden]{display:none!important}
+.haut{position:fixed;z-index:3;top:calc(12px + env(safe-area-inset-top));left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right));display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.haut>*{pointer-events:auto}.haut h2{font:400 28px/1.05 var(--fat);margin:0}.haut p{margin:4px 0 0;max-width:42ch;text-wrap:pretty}
+.fiche{background:var(--papier);padding:10px 16px 12px;border-radius:6px}
+.outils{display:flex;gap:8px;flex:none}.outils button{width:44px;padding:0;display:grid;place-items:center}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bas{position:fixed;z-index:3;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:10px;padding:0 16px;pointer-events:none}
+.bas>*{pointer-events:auto}
+form.ligne{display:flex;align-items:center;background:var(--papier);border-radius:8px;padding:4px 6px 4px 18px;width:min(620px,100%)}
+form.ligne label{font:400 34px/1 var(--fat);padding-bottom:4px}
+form.ligne input{flex:1;border:0;background:none;color:var(--encre);font:400 28px/1.2 var(--fat);padding:8px 12px;outline:0;user-select:text;-webkit-user-select:text}
+form.ligne:focus-within{box-shadow:0 0 0 4px var(--rouge)}
+input::placeholder{color:#8d7b92;opacity:1}
+.pose{display:flex;gap:8px}
+#dit{background:var(--encre);color:var(--papier);padding:9px 16px;border-radius:6px;max-width:min(560px,100%);text-align:center;text-wrap:balance}
+.pouces{display:none;width:100%;justify-content:space-between;gap:8px}
+.pouces button{width:58px;height:58px;padding:0;display:grid;place-items:center}
+.pouces #bPrendre{width:auto;padding:0 14px}.pose .fort{background:#c22f1f}.pose .fort:hover{background:#a52416}#partage{position:absolute;top:calc(16px + env(safe-area-inset-top));right:16px}
+.pouces div{display:flex;gap:8px}
+@media(pointer:coarse){.pouces{display:flex}.clavier{display:none}}
+.ecran{position:fixed;z-index:5;inset:0;overflow:auto;padding:calc(20px + env(safe-area-inset-top)) max(20px,6vw) calc(20px + env(safe-area-inset-bottom))}
+#accueil{display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none;overflow:hidden;padding-block:0 calc(18px + env(safe-area-inset-bottom));padding-inline:max(16px,3vw)}
+#panneau,#partage{pointer-events:auto}#panneau{width:min(1060px,100%);margin:0 auto;display:grid;justify-items:center;gap:6px}
+#etatA{margin:0;min-height:24px;color:var(--papier);text-align:center}
+.menu{display:grid;grid-template-columns:1.35fr repeat(4,1fr);gap:10px;width:100%}
+.menu button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;text-align:left;padding:10px 78px 11px 13px;min-height:82px;box-shadow:0 5px 0 #0007;transition:transform .12s,box-shadow .12s;background:var(--fond,#fffaf0);color:#2a1033}
+.menu button:hover{transform:translateY(-4px);box-shadow:0 10px 0 #0007;background:var(--fond,#fffaf0)}.menu button:active{transform:translateY(5px);box-shadow:0 1px 0 #0007}
+.menu b{font:400 20px/1.05 var(--fat)}.menu span{font:500 14px/1.25 "Familjen Grotesk",system-ui,sans-serif;text-wrap:balance}
+.menu canvas{position:absolute;inset:auto 8px 10px auto;width:68px;height:48px;object-fit:contain;transition:transform .2s}.menu button:hover canvas{transform:rotate(-6deg) scale(1.12)}
+#jouer{grid-row:span 2;padding-right:14px;--fond:#e8402f;background:#c9301f;color:#fff}#jouer:hover{background:#d93a28}#jouer b{font-size:clamp(34px,4.2vw,46px);line-height:1}#jouer span{font-size:16px}
+#bPages{--fond:#ffd03a}#bJour{--fond:#ffb07a}#bLibre{--fond:#9be8da}#bEcrire{--fond:#ffbfd0}#bDico{--fond:#cfc4ff}#bFin{--fond:#ff9c8f}#bRobe{--fond:#fffaf0}#bEmporter{--fond:#b9d8ff}#bRobe canvas{height:72px;width:58px;bottom:7px}
+@media(max-width:820px){.menu{grid-template-columns:repeat(2,1fr);gap:9px}#jouer{grid-column:span 2;grid-row:auto;min-height:0;padding:12px 16px}.menu .carre{min-height:62px;padding:8px 62px 9px 11px}.menu b{font-size:18px}.menu .carre canvas{width:52px;height:37px;right:6px}#bRobe canvas{height:50px;width:46px}.menu span{font-size:13px}}
+@media(min-width:560px) and (max-width:820px){.menu{grid-template-columns:repeat(4,1fr)}#jouer{grid-column:span 4}.menu .carre{min-height:104px;padding:10px 10px 11px;justify-content:flex-end}.menu .carre canvas{inset:8px auto auto 8px}}
+@media(max-height:560px){.menu .carre{min-height:0}.menu canvas,.menu .carre span{display:none}#etatA{min-height:0}}
+#bParler{box-shadow:0 4px 0 #0005;background:#ff5d6e;color:#2a1033}#bParler:hover{background:#ff7a88}form.dit{background:#ffe3e6}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.choix{display:flex;flex-wrap:wrap;gap:10px;max-width:640px}
+.choix .fort{font-size:22px;padding:14px 30px}
+.plein{background:var(--encre);color:var(--papier)}
+.plein .dedans{max-width:980px;margin:auto}.plein h2{font:400 clamp(36px,6vw,52px)/1.05 var(--fat);margin:8px 0 14px}
+.plein button{color:var(--encre)}
+.plein button.nu{background:none;color:var(--papier);padding-left:0;text-decoration:underline;text-underline-offset:4px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:18px 0}
+.grille button{height:140px;padding:14px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;color:#2a1033}
+.grille b{font:400 46px/.9 var(--fat)}.grille button[disabled]{background:#4a3056!important;color:#b9a6c1;cursor:default}
+.gouttes{display:inline-flex;gap:4px;height:16px}.gouttes svg{width:13px;height:16px;fill:none;stroke:currentColor;stroke-width:2}.gouttes .ok{fill:currentColor}
+textarea{width:100%;min-height:110px;border:0;border-radius:6px;background:var(--papier);color:var(--encre);font:500 19px/1.4 "Familjen Grotesk",sans-serif;padding:14px;resize:vertical}
+#fin{display:grid;place-items:center;pointer-events:none}#fin .carte{pointer-events:auto;background:var(--papier);border-radius:8px;padding:26px 28px;width:min(440px,100%)}
+#fin h2{font:400 44px/1 var(--fat);margin:0 0 14px}#fin ul{list-style:none;padding:0;margin:0 0 20px;display:grid;gap:9px}#fin li{display:flex;gap:10px;align-items:center;color:#7d6b83}#fin li.ok{color:var(--encre);font-weight:700}
+#fin li svg{width:16px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2}#fin li.ok svg{fill:var(--rouge);stroke:var(--rouge)}
+h3{font:400 28px/1.1 var(--fat);margin:34px 0 6px}
+.tuiles,#succes{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.tuiles li{background:#9be8da;color:#2a1033;border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:3px}.tuiles li:nth-child(4n+2){background:#ffd03a}.tuiles li:nth-child(4n+3){background:#ffbfd0}.tuiles li:nth-child(4n){background:#cfc4ff}
+.tuiles div{height:104px;display:grid;place-items:center}.tuiles canvas{position:static;inset:auto;width:auto;height:auto;max-width:100%;max-height:100px;touch-action:auto}
+.tuiles b{font:400 20px/1.1 var(--fat);margin-top:6px;overflow-wrap:anywhere}small{font-size:14px}.tuiles button{font-size:15px;min-height:44px;padding:6px 10px;margin-top:6px}
+#succes{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}#succes li{background:#43294f;color:#d9cbe0;border-radius:6px;padding:12px 14px;display:grid;gap:3px}#succes li.ok{background:var(--papier);color:var(--encre)}#succes b{font:400 20px/1.1 var(--fat)}
+#regle{font-weight:700;color:#b3261a}#horloge{font-variant-numeric:tabular-nums}#horloge b{font:400 22px/1 var(--fat);margin-right:8px}
+.robe{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin:14px 0}.robe button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 10px;background:#9be8da;text-align:center}.robe canvas,.mannequin canvas,#gains canvas{position:static;inset:auto;touch-action:auto;width:84px;height:104px}.robe b{font:400 18px/1.1 var(--fat)}.robe span{font:500 14px/1.25 "Familjen Grotesk",system-ui,sans-serif}.robe button[disabled]{background:#43294f;color:#d9cbe0;cursor:default}.robe button[disabled] canvas{filter:brightness(0) opacity(.45)}.robe [aria-pressed=true]{background:#ffcc2e}
+.mannequin{display:flex;align-items:center;gap:22px;margin:10px 0 0}.mannequin canvas{width:168px;height:208px;background:#ff9d6b;border-radius:8px;flex:none}.mannequin h2{margin-top:0}
+#gains{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}#gains button{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;background:#9be8da}#gains .mis{background:#ffcc2e}#gains canvas{width:42px;height:52px}#gains span{font-size:15px}
+#medaille{display:flex;align-items:center;gap:10px}#medaille b{font:400 26px/1 var(--fat)}#medaille i,.med{display:inline-block;width:26px;height:26px;border-radius:50%;border:3px solid #2a1033}.med{width:16px;height:16px;border-width:2px;margin-left:4px}.or i,.or.med{background:#ffc42e}.argent i,.argent.med{background:#d5dbe8}.bronze i,.bronze.med{background:#d98a4e}.gouttes em{font:400 17px/1 var(--fat);margin-left:4px}
+#phrase{display:flex;flex-wrap:wrap;gap:4px 26px;font:400 34px/1.2 var(--fat);letter-spacing:.14em;color:#ffcc2e}.plein2{font-size:20px;padding:14px 24px}#code{font-size:16px;min-height:90px;word-break:break-all}#decouverte{background:#ffcc2e;color:var(--encre);font:400 22px/1.1 var(--fat);padding:11px 20px;border-radius:6px}
+[aria-pressed=true]#bGomme{background:#c22f1f;color:#fff}#fin p{margin:0 0 14px}
+@media(max-width:600px){.haut h2{font-size:22px}.haut p{font-size:15px}form.ligne label{font-size:27px}form.ligne input{font-size:22px}.outils{gap:6px}.fiche{padding:8px 12px 10px}.outils{flex-wrap:wrap;width:94px;justify-content:flex-end}}
+@media(max-height:520px){.haut p{display:none}.pouces{position:absolute;bottom:0;padding:0 16px;pointer-events:none}.pouces button{pointer-events:auto}form.ligne{width:min(420px,44vw)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="Aire de jeu"></canvas>
+
+<section id="accueil" class="ecran">
+  <h1>Soit</h1>
+  <div id="panneau">
+    <form class="ligne" id="ligneA" autocomplete="off"><label for="motA">Soit</label><input id="motA" maxlength="60" placeholder="un dragon" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="fort">Écrire</button></form>
+    <p id="etatA" role="status"></p>
+    <div class="menu">
+      <button id="jouer"><b>Jouer</b><span></span></button>
+      <button class="carre" id="bPages"><canvas></canvas><b>Les pages</b><span></span></button>
+      <button class="carre" id="bJour"><canvas></canvas><b>Page du jour</b><span></span></button>
+      <button class="carre" id="bLibre"><canvas></canvas><b>Page blanche</b><span>Aucun but, tout permis</span></button>
+      <button class="carre" id="bEcrire" hidden><canvas></canvas><b>Inventer</b><span>Ta page, avec Claude</span></button>
+      <button class="carre" id="bFin"><canvas></canvas><b>Sans fin</b><span></span></button>
+      <button class="carre" id="bDico"><canvas></canvas><b>Collection</b><span></span></button>
+      <button class="carre" id="bRobe"><canvas></canvas><b>Garde-robe</b><span>Habille ta flamme</span></button>
+      <button class="carre" id="bEmporter"><canvas></canvas><b>Emporter</b><span>Appli et sauvegarde</span></button>
+    </div>
+  </div>
+</section>
+
+<header class="haut" id="haut" hidden>
+  <div class="fiche"><h2 id="titre"></h2><p id="texte"></p><p id="regle" hidden></p><p id="horloge" hidden><b id="temps">0,0 s</b> <span id="cible"></span></p></div>
+  <div class="outils">
+    <button id="bIndice" aria-label="Indice" title="Indice"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5.9 1.1.9 1.9h5.2c0-.8.3-1.4.9-1.9A6 6 0 0 0 12 3z"/></svg></button>
+    <button id="bGomme" aria-label="Gommer un objet" title="Gommer (ou clic droit sur un objet)" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 15l9-10 7 6-8 9H8zM9 9.5l7 6M12 20h8"/></svg></button>
+    <button id="bRe" aria-label="Recommencer la page" title="Recommencer"><svg class="i" viewBox="0 0 24 24"><path d="M4 5v5h5M4.6 10a8 8 0 1 1-.4 4"/></svg></button>
+    <button id="bSon" aria-label="Son" title="Son"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+    <button id="bVoix" aria-label="Voix du narrateur" title="Voix du narrateur" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path class="on" d="M8 9h8M8 12h5"/></svg></button>
+    <button id="bMenu" aria-label="Menu" title="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+  </div>
+</header>
+
+<div class="bas" id="bas" hidden>
+  <div id="decouverte" role="status" hidden></div>
+  <div id="dit" role="status" hidden></div>
+  <div class="pose" id="pose" hidden><button class="fort" id="pPoser">Poser</button><button id="pTourner">Tourner</button><button id="pAnnuler">Annuler</button></div>
+  <button id="bParler" hidden>Lui parler</button>
+  <form class="ligne" id="ligne" autocomplete="off"><label for="mot" id="lib">Soit</label><input id="mot" maxlength="60" placeholder="un pont" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="fort">Écrire</button></form>
+  <div class="pouces">
+    <div><button data-t="g" aria-label="Gauche"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-t="d" aria-label="Droite"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button data-t="b" aria-label="Descendre"><svg class="i" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div>
+    <div><button data-t="e" id="bPrendre">Prendre</button><button data-t="h" aria-label="Sauter ou monter"><svg class="i" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button></div>
+  </div>
+</div>
+
+<section id="pages" class="ecran plein" hidden><div class="dedans"><button class="nu" data-retour>Retour</button><h2>Les pages</h2><p>Trois gouttes par page : arriver à la lampe, le faire en peu de mots, et réussir avec un mot jamais utilisé ailleurs.</p><h3>Le monde sans mots</h3><div id="grille" class="grille"></div><h3>Les contraintes</h3><p>Ici, certains mots te sont refusés.</p><div id="grille2" class="grille"></div><h3>Les histoires</h3><p>Ici, quelqu’un a besoin de toi. Offre-lui des choses, parle-lui, et devine ce qui lui manque.</p><div id="grille3" class="grille"></div></div></section>
+<section id="ecrire" class="ecran plein" hidden><div class="dedans"><button class="nu" data-retour>Retour</button><h2>Inventer une page</h2><p>Décris un lieu, une histoire, une galère. Claude en fait une page jouable.</p><form id="fPage"><textarea id="idee" maxlength="400" aria-label="Ton idée de page" placeholder="Une usine de nuit gardée par un géant triste, avec une clé cachée…"></textarea><p><button id="bCreer">Créer la page</button></p><p id="etatPage" role="status"></p></form><div id="perso" hidden><h3>Tes pages</h3><div class="choix" id="listePerso"></div></div></div></section>
+<section id="dico" class="ecran plein" hidden><div class="dedans"><button class="nu" data-retour>Retour</button><h2>Collection</h2><p id="dicoTxt"></p><ul id="mots" class="tuiles"></ul><h3>La phrase perdue</h3><p>Une lettre flotte quelque part dans chacune des vingt premières pages.</p><p id="phrase"></p><h3>Découvertes</h3><p id="nSucc"></p><ul id="succes"></ul><div id="commun" hidden><h3>Dictionnaire commun</h3><p>Les autres mots inventés par Claude, partagés entre les personnes qui ont accès au jeu.</p><ul id="motsCommuns" class="tuiles"></ul></div></div></section>
+<section id="robe" class="ecran plein" hidden><div class="dedans"><button class="nu" data-retour>Retour</button><div class="mannequin"><canvas id="grandeBraise"></canvas><div><h2>Garde-robe</h2><p id="rTot"></p></div></div><h3>Couleurs</h3><div class="robe" id="rCoul"></div><h3>Chapeaux</h3><div class="robe" id="rChap"></div><h3>Traînées</h3><div class="robe" id="rTrai"></div></div></section>
+<section id="emporter" class="ecran plein" hidden><div class="dedans"><button class="nu" data-retour>Retour</button><h2>Emporter le jeu</h2>
+<button id="bInstaller" class="plein2" hidden>Installer sur cet ordinateur</button><p id="dejaApp" hidden>Le jeu est déjà installé sur cet ordinateur.</p>
+<h3>Transférer ta progression</h3><p>Cette copie garde ta progression sur cet appareil. Ce code sert à l’emmener ailleurs, ou à récupérer celle d’un autre appareil.</p><textarea id="code" aria-label="Code de sauvegarde" placeholder="Colle ici un code venu d’un autre appareil" spellcheck="false"></textarea><p class="choix"><button id="bCopier">Copier mon code</button><button id="bColler">Récupérer ce code</button></p><p id="etatCode" role="status"></p></div></section>
+<section id="fin" class="ecran" hidden><div class="carte"><h2>Allumée.</h2><ul id="bilan"></ul><p id="medaille" hidden><i></i><b></b></p><p id="chrono"></p><p id="gainsT" hidden></p><div id="gains" hidden></div><p id="avisTxt" role="status"></p><div class="choix"><button class="fort" id="suite">Page suivante</button><button id="refaire">Refaire</button><button id="avis" hidden>L’avis du narrateur</button></div></div></section>
+
+<script src="matter.min.js"></script><script src="mots.js"></script><script src="betes.js"></script><script src="skins.js"></script><script src="pages.js"></script><script src="moteur.js"></script><script src="jeu.js"></script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"||location.hostname==="localhost")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body></html>

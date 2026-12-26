@@ -1,0 +1,140 @@
+// Les pages du livre. Une page = une suite de morceaux posés de gauche à droite.
+const PALETTES = {
+  aube:   { ciel:'#ffd03a', soleil:'#fff1a8', loin:'#ffae34', mi:'#f26a34', sol:'#3a1033', herbe:'#e8402f', eau:'#2f7fd0' },
+  maree:  { ciel:'#9be8da', soleil:'#e9fff4', loin:'#5cc3cb', mi:'#2583a6', sol:'#0f2748', herbe:'#ff7d5c', eau:'#1657b8' },
+  jardin: { ciel:'#ffbfd0', soleil:'#fff0f0', loin:'#ff8dab', mi:'#cb447f', sol:'#3d1042', herbe:'#43a85f', eau:'#3d6fe0' },
+  nuit:   { ciel:'#3a2a86', soleil:'#cfc4ff', loin:'#513bb0', mi:'#2a1d66', sol:'#120a30', herbe:'#ff8fb0', eau:'#2f6fd0' },
+  soir:   { ciel:'#ffa06a', soleil:'#ffeaa6', loin:'#f77f55', mi:'#bd3f62', sol:'#2c1140', herbe:'#ffcc2e', eau:'#5a4fd0' },
+  silence:{ ciel:'#eceaf0', soleil:'#ffffff', loin:'#d3d0dc', mi:'#a9a4b8', sol:'#1d1926', herbe:'#e8402f', eau:'#5a5670' }
+};
+// Les personnages. « secret » n'est lu que par Claude ; aime et déteste servent quand il ne répond pas.
+const HISTOIRES = {
+  roi:{ corps:'roi', nom:'Le roi Déjà', emo:'neutre', dit:'Un château ? J’en ai neuf. L’or ? J’en fais des pantoufles. Je m’ennuie…', envie:'être surpris, rire, vivre une chose simple que personne n’ose offrir à un roi', secret:'Vieux roi blasé, pompeux, drôle malgré lui. Il a tout ce qui est cher et répond « déjà » à tout luxe. Il craque pour l’absurde, le modeste, le jeu, ou qu’on le traite comme quelqu’un de normal.', aime:['vivant','musique','mangeable','doux'], deteste:['brillant'], besoins:[{ n:"qu'on le fasse vraiment rire, avec de l'absurde ou de l'autodérision", i:'Quand a-t-il ri pour la dernière fois ?', r:/canard|clown|blague|chaussette|slip|nez|banane|poule|prout|singe|pingouin|perruque|tarte|dent|crotte|cochon/ }, { n:'goûter à une chose modeste que tout le monde connaît sauf lui', i:'Il n’a jamais connu les petites choses toutes bêtes.', r:/pain|sandwich|fromage|chaise|pomme|crayon|soupe|table|frite|kebab|tente|bol|pizza|burger|caillou|biere|banc/ }, { n:"être traité comme un ami et non comme un roi : jouer avec lui, l'inviter, l'appeler autrement que Majesté", i:'Personne ne joue jamais avec lui.', r:/ball|jeu|carte|trampoline|ami|chien|velo|basket|manette|cabane|copain|partie|des$|skate/ }], merci:'Ça alors. Celui-là, je ne l’avais pas.' },
+  fantome:{ corps:'fantome', nom:'Pénombre', emo:'peur', dit:'Q-qui est là ? Je hante ici, mais… tu veux bien rester un peu ?', envie:'se sentir en sécurité dans le noir', secret:'Fantôme timide, très poli, qui sursaute de tout. La lumière l’aide un peu, une présence ou un rituel du soir l’aide beaucoup plus. Il a honte d’avoir peur.', aime:['doux','musique','brillant'], deteste:['effrayant'], besoins:[{ n:'avoir une lumière douce, rien qui éblouisse ni qui brûle', i:'Il y a trop de noir autour de lui.', r:/lampe|lanterne|bougie|veilleuse|luciole|lune|etoile|ampoule|lumiere|guirlande/ }, { n:'ne pas être seul : une présence, un compagnon ou une promesse de rester', i:'Le noir, à deux, ce n’est plus pareil.', r:/chat|chien|peluche|ami|doudou|lapin|hibou|loup|fantome|ours|nounours|reste|humain/ }, { n:'un rituel rassurant avant de dormir : une histoire, une berceuse, une couverture', i:'Comment fait-on pour s’endormir, chez les vivants ?', r:/livre|histoire|berceuse|chanson|lit|couverture|guitare|musique|lait|tisane|piano|conte|oreiller/ }], merci:'Oh. Il fait déjà moins noir, non ?' },
+  robot:{ corps:'robot', nom:'K-7', emo:'neutre', dit:'CADEAU : objet transféré sans paiement. Fonction : inconnue. Peux-tu démontrer ?', envie:'comprendre ce qu’est un cadeau', secret:'Robot littéral et curieux qui analyse tout, avec des pourcentages farfelus. Il comprend quand le cadeau est inutile, choisi pour lui, ou accompagné d’une explication sincère. Un outil utile le laisse perplexe.', aime:['doux','musique','vivant'], deteste:['effrayant'], besoins:[{ n:'recevoir une chose parfaitement inutile mais belle', i:'Et si l’objet ne servait à rien du tout ?', r:/fleur|nuage|papillon|arc|bulle|coquillage|caillou|tableau|rose|poeme|paillette|plume|ballon/ }, { n:"sentir que le cadeau a été choisi pour lui en particulier, pour ce qu'il est", i:'Qu’est-ce qui ferait plaisir à un robot, à lui et pas à un autre ?', r:/robot|boulon|huile|pile|aimant|vis|prise|batterie|antenne|ordinateur|clavier|ecrou|cable|circuit/ }, { n:"comprendre l'émotion de celui qui offre : une explication sincère, une fête, un geste partagé", i:'On n’offre pas un objet, on offre quoi, au juste ?', r:/coeur|gateau|calin|amour|amitie|lettre|fete|bisou|anniversaire|cadeau|paquet|parce que|plaisir|aime/ }], merci:'Utilité : 0 %. Envie de le garder : 100 %. Intéressant.' },
+  dragonnet:{ corps:'dragonnet', nom:'Tison', emo:'triste', dit:'Ne regarde pas. Je tousse de la fumée, c’est tout. De la toute petite fumée.', envie:'reprendre confiance et recracher du feu', secret:'Petit dragon vexé et fier, vocabulaire d’enfant. On s’est moqué de sa minuscule flamme. Il craque quand on le fait rire, quand on croit en lui, ou quand une petite flamme sert à quelque chose (une bougie, un marshmallow).', aime:['mangeable','doux','vivant'], deteste:['eau'], besoins:[{ n:"rire un bon coup, d'autre chose que de lui", i:'Il est tout crispé. Il faudrait le dérider.', r:/clown|blague|canard|singe|poule|prout|chatouille|plume|banane|grimace|tarte|pingouin|cochon/ }, { n:"découvrir qu'une toute petite flamme peut servir à quelque chose", i:'À quoi peut bien servir une toute petite flamme ?', r:/bougie|gateau|marshmallow|guimauve|allumette|lanterne|lampe|barbecue|camp|four|pizza|saucisse|chocolat/ }, { n:"que quelqu'un croie en lui : un encouragement précis, un modèle, un public", i:'Personne ne lui a jamais dit bravo.', r:/medaille|coupe|trophee|dragon|public|ami|bravo|capable|crois|fier|courage|podium|champion|toi aussi/ }], merci:'Attends… ça chatouille… POUF ! T’as vu ? T’AS VU ?' },
+  nuage:{ corps:'nuage', nom:'Cumulus', emo:'neutre', dit:'Ça va, ça va. Je suis juste un peu… chargé. Ne fais pas attention.', envie:'réussir à pleurer enfin', secret:'Nuage qui dit toujours que tout va bien. Il a besoin de lâcher prise. Le touchent : les choses tristes, nostalgiques, oubliées, belles à pleurer, ou qu’on lui dise qu’il a le droit. Les blagues et cadeaux joyeux le font se retenir davantage.', aime:['musique','doux'], deteste:['effrayant'], besoins:[{ n:'retrouver un souvenir ancien, une chose perdue ou démodée qui serre le cœur', i:'Il pense souvent à avant.', r:/photo|lettre|peluche|vieux|vieille|souvenir|jouet|enfance|album|valise|doudou|grand mere|carte postale|cassette/ }, { n:'voir ou entendre une chose belle à pleurer', i:'Certaines choses sont si belles que ça déborde.', r:/violon|piano|guitare|musique|lune|rose|fleur|chanson|coucher|soleil|poeme|film|etoile|opera/ }, { n:"apprendre que sa pluie serait utile ou attendue, qu'il a le droit de pleurer", i:'Quelqu’un, en bas, attend peut-être sa pluie.', r:/arrosoir|plante|jardin|desert|grenouille|parapluie|bottes|graine|champ|canard|cactus|escargot|droit|pleure|flaque|arbre/ }], merci:'Oh non. Oh… oh si. Ça vient. Merci.' },
+  loup:{ corps:'loup', nom:'Brume', emo:'triste', dit:'Avant, je hurlais et toute la montagne répondait. Maintenant je me tais. C’est plus simple.', envie:'oser hurler à nouveau', secret:'Louve digne, économe de mots, méfiante. Elle a perdu sa meute. La touchent : une présence, un compagnon, la lune, un écho, une promesse simple. Elle déteste la pitié et les laisses.', aime:['vivant','musique','brillant'], deteste:['effrayant'], besoins:[{ n:'retrouver la nuit et la lune, ce qui donnait envie de hurler', i:'Vers quoi hurle-t-on, d’habitude ?', r:/lune|etoile|montagne|foret|nuit|neige|sapin|falaise|aurore/ }, { n:'ne plus être seule : un compagnon de route, sans laisse ni pitié', i:'Une meute commence à deux.', r:/loup|chien|renard|louve|ami|meute|compagnon|corbeau|ours|avec toi|ensemble/ }, { n:"entendre qu'on lui répond : un écho, une voix, une musique, quelqu'un qui hurle avec elle", i:'Elle a surtout peur du silence après.', r:/echo|musique|trompette|guitare|grotte|cor|flute|chant|voix|tambour|haut parleur|micro|hurle|aou/ }], merci:'… Écoute. Tu entends ? Quelqu’un a répondu.' },
+  silence:{ corps:'silence', nom:'Le Silence', emo:'neutre', dit:'…', envie:'recevoir enfin un mot à lui', secret:'Le Silence, ancien ennemi. Au début il répond presque sans mots : « … », un mot, puis des phrases de plus en plus longues à mesure qu’il fait confiance. Il volait les mots parce qu’on ne lui en a jamais offert. Le touchent : un nom, une amitié, une berceuse, le pardon, être choisi. À la fin, il rend au monde tous ses mots.', aime:['doux','musique','vivant'], deteste:['effrayant'], besoins:[{ n:"recevoir un nom ou un mot qui ne soit qu'à lui", i:'Personne ne lui a jamais donné de nom.', r:/livre|lettre|crayon|dictionnaire|nom|appelle|prenom|badge|etiquette|carnet|mot/ }, { n:"être pardonné ou choisi comme ami malgré ce qu'il a fait", i:'Il s’attend à ce que tu lui en veuilles.', r:/coeur|ami|calin|amitie|pardon|excuse|fleur|main|chat|chien|peluche|gateau/ }, { n:'entendre un son doux qui a justement besoin de silence autour', i:'Certaines musiques ont besoin de lui.', r:/musique|berceuse|guitare|piano|coquillage|clochette|oiseau|neige|violon|boite a musique|flute|vent/ }], merci:'Pour… moi ? Alors je peux rendre les autres.' }
+};
+const PAGES = [
+  { titre:'Le trou', pal:'aube', par:1, texte:'Le monde a perdu ses mots, et ses lampes se sont éteintes. Toi, tu sais encore nommer les choses.', indice:'Il manque un morceau de sol. Écris quelque chose de long et de solide, puis pose-le au-dessus du trou.',
+    m:[['sol',7],['gouffre',6],['sol',7]] },
+  { titre:'Trop haut', pal:'aube', par:1, texte:'La falaise n’a pas été prévue pour les petites flammes.', indice:'Grimper, rebondir, s’envoler : les trois marchent.',
+    m:[['sol',8],['mur',5],['sol',7]] },
+  { titre:'De l’eau', pal:'maree', par:1, texte:'Tu es une flamme. Voici de l’eau. Tu vois le problème.', indice:'Ce qui flotte se pilote avec E. Ce qui est très froid change l’eau elle-même.',
+    m:[['sol',7],['eau',11],['sol',7]] },
+  { titre:'Ça pique', pal:'jardin', par:1, texte:'Ces ronces poussent depuis qu’on a oublié le mot jardinier.', indice:'Les ronces craignent ce qui coupe, ce qui brûle et ce qui broute.',
+    m:[['sol',8],['ronces'],['sol',7]] },
+  { titre:'Pas assez lourd', pal:'aube', par:1, texte:'La dalle ouvre la porte, mais elle attend quelqu’un d’important.', indice:'Pense à très lourd, et pose-le sur la dalle.',
+    m:[['sol',7],['plaque',8],['sol',7]] },
+  { titre:'Averse de virgules', pal:'maree', par:1, texte:'Il pleut de la ponctuation. Trop longtemps dessous et tu t’éteins.', indice:'Il existe un objet fait exactement pour ça. Attrape-le avec E et avance avec.',
+    m:[['sol',7],['pluie',16],['sol',7]] },
+  { titre:'Le chat', pal:'jardin', par:1, texte:'Il dort en travers du chemin. Il n’a pas l’intention d’en discuter.', indice:'Un chat, ça s’achète avec un bon repas. Ou ça s’effraie.',
+    m:[['sol',8],['bete','chat','mangeable','Ronfle… J’ai faim, même en dormant.'],['sol',7]] },
+  { titre:'La clé perchée', pal:'nuit', par:1, texte:'Quelqu’un a rangé la clé là où personne ne la chercherait.', indice:'La clé est en métal. Sinon, monte la chercher.',
+    m:[['sol',7],['cle'],['sol',7]] },
+  { titre:'Fissures', pal:'aube', par:2, texte:'Un trou, puis un mur. Le mur a l’air fatigué.', indice:'Un pont d’abord. Ensuite, de quoi casser : une explosion, un outil, ou quelque chose de lourd qui roule.',
+    m:[['sol',7],['gouffre',5],['sol',7],['roc'],['sol',7]] },
+  { titre:'Page noire', pal:'nuit', nuit:true, par:3, texte:'On a renversé l’encre. Il faut avancer sans voir la suite.', indice:'Commence par faire de la lumière, tu verras mieux de quoi tu as besoin.',
+    m:[['sol',7],['gouffre',6],['sol',6],['mur',4],['sol',6],['eau',8],['sol',7]] },
+  { titre:'Le géant qui pleure', pal:'maree', par:2, texte:'Ses larmes tombent sur tout le vallon. Personne ne lui a jamais demandé pourquoi.', indice:'Protège-toi de la pluie, puis apporte-lui quelque chose de doux, ou joue-lui un air.',
+    m:[['sol',7],['pluie',12],['sol',4],['bete','geant','doux musique','Plus personne ne connaît mon nom.'],['sol',7]] },
+  { titre:'Le Silence', pal:'silence', silence:1.05, par:4, texte:'Il efface tout ce qui a été dit. Il arrive derrière toi. Écris vite.', indice:'Le temps ralentit quand tu écris. Prépare des mots courts que tu connais bien.',
+    m:[['sol',10],['gouffre',6],['sol',7],['mur',4],['sol',7],['eau',9],['sol',7],['ronces'],['sol',9]] },
+  // Chapitre 2 : les contraintes
+  { titre:'Ni pont ni ailes', pal:'aube', par:1, texte:'Quelqu’un a barré les solutions faciles au stylo rouge.', indice:'Des nuages, un arc-en-ciel, une tyrolienne… il reste du monde.', regle:{ txt:'Interdit : ponts, planches et tout ce qui vole.', mots:'pont passerelle planche poutre pontlevis viaduc route'.split(' '), pouv:['vole','ballon'] },
+    m:[['sol',7],['gouffre',8],['sol',7]] },
+  { titre:'La disparition', pal:'jardin', par:2, texte:'Il manque une lettre. La plus importante, évidemment.', indice:'Pont, haricot, tapis volant, ballon, dragon : ça existe, les mots sans e.', regle:{ txt:'Aucun mot contenant un E (é, è et ê compris).', lettre:'e' },
+    m:[['sol',7],['gouffre',6],['sol',7],['mur',5],['sol',7]] },
+  { titre:'La clé noyée', pal:'maree', par:2, texte:'La clé est au fond. Toi, tu restes au sec.', indice:'La clé est en métal, et tu n’as pas besoin de te mouiller pour l’attirer. Ou alors, descends à l’abri.',
+    m:[['sol',7],['noyee',8.5],['sol',7]] },
+  { titre:'L’arche', pal:'maree', par:2, texte:'Ici, on ne croit qu’aux êtres vivants.', indice:'Un animal nage, un autre broute. Un certain reptile fait les deux métiers.', regle:{ txt:'Seulement des êtres vivants.', seul:'vivant' },
+    m:[['sol',7],['eau',10],['sol',7],['ronces'],['sol',7]] },
+  { titre:'Poids plume', pal:'aube', par:3, texte:'Il faut 8 de poids sur la dalle jaune pour ouvrir la porte. Pose plusieurs petites choses : elles s’additionnent.', indice:'Trois glaçons sur la dalle suffisent : deux côte à côte, un par-dessus.', regle:{ txt:'Chaque objet doit peser 4 ou moins.', poids:4 },
+    m:[['sol',7],['plaque',8],['sol',7]] },
+  { titre:'Cinq lettres', pal:'nuit', par:3, texte:'L’encre coûte cher. On écrit court.', indice:'Pont, nuage, corde, arbre, bombe, épée.', regle:{ txt:'Cinq lettres maximum par mot.', lmax:5 },
+    m:[['sol',7],['gouffre',6],['sol',7],['ronces'],['sol',7],['mur',5],['sol',7]] },
+  { titre:'Marabout', pal:'jardin', par:3, texte:'Bout de ficelle, selle de cheval. Tu connais la chanson.', indice:'Pont finit par T, comme trampoline commence. Et E ouvre beaucoup de portes : échelle, escalier, épée.', regle:{ txt:'Chaque mot commence par la dernière lettre du précédent.', chaine:true },
+    m:[['sol',7],['gouffre',6],['sol',7],['mur',5],['sol',7],['ronces'],['sol',7]] },
+  { titre:'Le Voleur de mots', pal:'silence', silence:1.15, par:4, texte:'Le Silence est revenu. Il t’a bien observé, et il a pris tes mots préférés.', indice:'Prépare des mots que tu n’as presque jamais écrits.', regle:{ txt:'', vole:5 },
+    m:[['sol',10],['gouffre',7],['sol',7],['eau',9],['sol',7],['mur',5],['sol',7],['roc'],['sol',9]] },
+  // Chapitre 3 : les histoires. Ici on ne franchit plus, on aide.
+  { titre:'Le roi qui a déjà tout', pal:'aube', par:3, texte:'Il barre la route parce qu’il n’a rien de mieux à faire. Offre-lui quelque chose, ou parle-lui.', indice:'Il a déjà l’or, les châteaux et les chevaux. Surprends-le avec une chose qu’un roi ne reçoit jamais.', m:[['sol',9],['perso','roi'],['sol',7]] },
+  { titre:'La peur du noir', pal:'nuit', nuit:true, par:3, texte:'Un fantôme qui a peur du noir. Il sait que c’est ridicule, inutile de le lui dire.', indice:'De la lumière, bien sûr. Mais peut-être aussi de la compagnie.', m:[['sol',8],['gouffre',5],['sol',8],['perso','fantome'],['sol',7]] },
+  { titre:'Qu’est-ce qu’un cadeau ?', pal:'maree', par:3, texte:'Ce robot a lu la définition. Il ne comprend toujours pas à quoi ça sert.', indice:'Un cadeau n’a pas besoin d’être utile. Explique-lui pourquoi tu l’as choisi.', m:[['sol',9],['perso','robot'],['sol',7]] },
+  { titre:'Une étincelle', pal:'soir', par:3, texte:'Un petit dragon ne crache plus de feu depuis que quelqu’un s’est moqué de lui. Toi, le feu, tu connais.', indice:'Il a moins besoin de flammes que de confiance. Fais-le rire, encourage-le.', m:[['sol',7],['mur',4],['sol',9],['perso','dragonnet'],['sol',7]] },
+  { titre:'Le nuage trop lourd', pal:'maree', par:3, texte:'Il retient tout depuis des mois. Il aimerait bien pleuvoir, mais il n’y arrive pas.', indice:'Pour une fois, n’essaie pas de le consoler trop vite. Il cherche une bonne raison de pleurer.', m:[['sol',9],['perso','nuage'],['sol',7]] },
+  { titre:'Le loup sans voix', pal:'nuit', par:3, texte:'Brume n’a pas hurlé depuis qu’elle a perdu sa meute. Elle a peur que personne ne réponde.', indice:'Une meute, ça se remplace mal. Mais ça peut recommencer avec quelqu’un.', m:[['sol',7],['eau',8],['sol',9],['perso','loup'],['sol',7]] },
+  { titre:'Le dernier mot', pal:'silence', par:3, texte:'Le Silence t’attend, sans courir cette fois. S’il volait tes mots, c’est que personne ne lui en a jamais donné.', indice:'Donne-lui un mot rien que pour lui : un nom, un ami, une chanson.', m:[['sol',10],['perso','silence'],['sol',8]] }
+];
+// La page du jour : la même pour tout le monde, tirée de la date.
+const BAC = (al, e, k = 1) => [() => ['gouffre',e(5,7 + Math.round(k * 1.5))], () => ['mur',e(3,5 + Math.round(k))], () => ['eau',e(7,11 + Math.round(k))], () => ['ronces'], () => ['plaque',e(6,10 + Math.round(k * 2))], () => ['pluie',e(11,15 + Math.round(k))],
+  () => al() < .5 ? ['bete','chat','mangeable','J’ai faim.'] : ['bete','geant','doux musique','Je me sens seul.'], () => ['cle'], () => ['roc'], () => ['noyee',e(6,9)]];
+// Le mode sans fin : une page après l'autre, de plus en plus chargée.
+function pageInfinie(k) {
+  const al = Math.random, e = (a, b) => a + Math.floor(al() * (b - a + 1)), bac = BAC(al, e, Math.min(2, k / 8)), n = k < 3 ? 1 : k < 9 ? 2 : 3, m = [['sol',7]];
+  for (let i = 0; i < n; i++) { m.push(bac.splice(e(0, bac.length - 1), 1)[0]()); m.push(['sol',7]); }
+  return { id:null, infini:true, titre:`Page ${k + 1}`, pal:['aube','maree','jardin','nuit','soir'][k % 5], par:n, texte:'', indice:'Garde tes mots les plus polyvalents pour la fin.', m };
+}
+function pageDuJour(d) {
+  let g = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  const cleJour = g, al = () => { g = (g * 1664525 + 1013904223) % 4294967296; return g / 4294967296; };
+  for (let i = 0; i < 5; i++) al();
+  const e = (a, b) => a + Math.floor(al() * (b - a + 1));
+  const bac = BAC(al, e);
+  const m = [['sol',7]], n = 3 + (al() < .4 ? 1 : 0);
+  for (let i = 0; i < n; i++) { m.push(bac.splice(e(0, bac.length - 1), 1)[0]()); m.push(['sol',7]); }
+  const regle = [null, null, { txt:'Rien qui vole aujourd’hui.', pouv:['vole','ballon'] }, { txt:'Sept lettres maximum par mot.', lmax:7 }, { txt:'Aucun mot contenant un A.', lettre:'a' }][e(0,4)];
+  return { regle, id:'jour' + cleJour, titre:'Page du ' + d.toLocaleDateString('fr-FR', { day:'numeric', month:'long' }), pal:['aube','maree','jardin','nuit'][e(0,3)], par:n,
+    texte:'Une page tirée de la date. Demain, elle sera remplacée.', indice:'Prends les obstacles un par un : chacun se règle avec un seul mot.', m };
+}
+// Une page écrite par Claude : on ne garde que ce que le moteur sait construire.
+function validerPage(o) {
+  if (!o || !Array.isArray(o.m)) return null;
+  const lim = { gouffre:[4,9], mur:[2,6], eau:[6,13], pluie:[8,18], plaque:[4,14], noyee:[6,10] }, m = [['sol',7]];
+  for (const x of o.m.slice(0, 7)) {
+    if (!Array.isArray(x)) continue;
+    const [t, a, b, c] = x;
+    if (lim[t]) m.push([t, Math.round(Math.min(lim[t][1], Math.max(lim[t][0], +a || lim[t][0])))]);
+    else if (t === 'ronces' || t === 'roc' || t === 'cle') m.push([t]);
+    else if (t === 'bete') { const v = String(b || '').split(/\s+/).filter(k => ETIQ.includes(k)); m.push(['bete', a === 'chat' ? 'chat' : 'geant', v.length ? v.join(' ') : 'doux', String(c || '…').slice(0, 90)]); }
+    else if (t === 'perso' && a && typeof a === 'object') m.push(['perso', { corps:PERSOS[a.corps] ? a.corps : 'fantome', nom:String(a.nom || 'Quelqu’un').slice(0, 24), dit:String(a.dit || '…').slice(0, 110), envie:String(a.envie || 'un peu de compagnie').slice(0, 120), secret:String(a.secret || '').slice(0, 260), besoins:(Array.isArray(a.besoins) && a.besoins.length > 2 ? a.besoins.slice(0, 3).map(String) : ['être écouté', 'recevoir une chose qui lui ressemble', 'rire ou s’émouvoir']).map((n, i) => ({ n:n.slice(0, 120), i:'Demande-toi ce qui lui manque vraiment.', r:[/ami|calin|coeur|ecoute|chien|chat/, /livre|musique|guitare|fleur|lampe/, /canard|gateau|blague|clown|peluche/][i] })), emo:'triste', aime:['doux','musique','mangeable'], deteste:['effrayant'], merci:'Merci. Vraiment.' }]);
+    else continue;
+    m.push(['sol',7]);
+  }
+  if (m.length < 3) return null;
+  const q = o.regle || {}, regle = /^[a-z]$/.test(q.lettre) ? { txt:`Aucun mot contenant un ${q.lettre.toUpperCase()}.`, lettre:q.lettre } : +q.lmax >= 5 && +q.lmax <= 9 ? { txt:`${+q.lmax} lettres maximum par mot.`, lmax:+q.lmax } : q.seul === 'vivant' ? { txt:'Seulement des êtres vivants.', seul:'vivant' } : q.sansVol ? { txt:'Rien qui vole.', pouv:['vole','ballon'] } : null;
+  return { regle, id:null, titre:String(o.titre || 'Page inventée').slice(0, 40), pal:PALETTES[o.pal] ? o.pal : 'jardin', nuit:!!o.nuit, par:(m.length - 1) / 2,
+    texte:String(o.texte || '').slice(0, 180), indice:String(o.indice || 'Un obstacle, un mot.').slice(0, 180), m };
+}
+
+// Pourquoi ce mot est refusé ici, ou null.
+function refus(s, w) {
+  const r = w.page.regle; if (!r) return null;
+  const nu = t => sansAccent(t).replace(/^(un|une|des|le|la|les|l|du|de la|d) /, ''), noms = [s.cle, nu(s.nom)];
+  if (r.mots && noms.some(n => n.split(' ').some(m => r.mots.includes(m) || r.mots.includes(m.replace(/s$/, ''))))) return 'Barré au stylo rouge. Autre chose ?';
+  if (r.pouv && s.pouv.some(p => r.pouv.includes(p))) return 'Rien qui vole, on a dit.';
+  if (r.lettre && noms.some(n => n.includes(r.lettre))) return `Il y a un ${r.lettre.toUpperCase()} dans ce mot.`;
+  if (r.lmax && noms.some(n => n.replace(/ /g, '').length > r.lmax)) return `Trop long : ${r.lmax} lettres maximum.`;
+  if (r.seul && !s.tags.includes(r.seul)) return 'Ça ne respire pas, ça.';
+  if (r.poids) { const p = corps(s, 0, 0).poids; if (p > r.poids) return `Trop lourd : ${Math.round(p)}, et la limite est ${r.poids}.`; }
+  if (r.chaine && w.mots.length) { const d = w.mots.at(-1).at(-1); if (s.cle[0] !== d) return `Il faut un mot en ${d.toUpperCase()}.`; }
+  if (w.page.voles && noms.some(n => w.page.voles.some(v => n === v || n.split(' ').includes(v)))) return 'Ce mot-là, le Silence te l’a volé.';
+  return null;
+}
+const SUCCES = {
+  jardin:['Main verte','Arroser une plante'], boing:['Trampoline collectif','Faire rebondir un être vivant'], gel:['Patinoire','Geler un plan d’eau'],
+  boum:['Réaction en chaîne','Une explosion qui en déclenche une autre'], haut:['Hors de la page','Monter vraiment très haut'], papier:['Autodafé','Marcher sur du papier'],
+  tonne:['Le poids des mots','Poser quelque chose de monumental'], dragon:['Sans selle','Voler sur le dos d’un être vivant'], ami:['Diplomate','Offrir à une bête ce qu’elle voulait'],
+  peur:['Mauvaise réputation','Faire fuir une bête'], zip:['Sur le fil','Descendre un câble'], triple:['Mot-valise','Franchir trois obstacles avec un seul mot'],
+  course:['Marathonien','Atteindre la page 10 en mode Sans fin'], cancre:['Têtu','S’éteindre dix fois sur la même page'],
+  portail:['Raccourci','Passer par un portail'], parole:['Beau parleur','Toucher quelqu’un rien qu’en lui parlant'], fin:['Soit','Donner au Silence son premier mot'],
+  neuf:['Néologue','Faire inventer dix mots à Claude'], lexique:['Lexicographe','Cinquante mots dans la collection'], boss:['Le dernier mot','Battre le Voleur de mots']
+};
+
+PAGES.forEach((q, i) => { if (i < 20) q.lettre = { i, c:PHRASE[i] }; if (i >= 20) q.regle = { txt:'Trois envies cachées à deviner. Un cœur chacune.' }; });
+// Les temps à battre, en soixantièmes de seconde : or, argent, bronze.
+const longueur = p => p.m.reduce((a, [t, n]) => a + (t === 'mur' ? 0 : typeof n === 'number' ? n + (t === 'plaque' ? 0 : t === 'noyee' ? 6.9 : 0) : { ronces:4.4, roc:3.8, cle:16.5 }[t] || 7), 0);
+const cibles = p => { if (p.libre || p.infini || p.m.some(k => k[0] === 'perso')) return null; const o = longueur(p) * U / 3.5 * 1.2 + p.par * 80 + 50; return [o, o * 1.6, o * 2.6]; };
+const medaille = (p, t) => { const c = cibles(p); return !c || !t ? -1 : t <= c[0] ? 0 : t <= c[1] ? 1 : t <= c[2] ? 2 : -1; };

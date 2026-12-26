@@ -1,0 +1,52 @@
+// La garde-robe de Braise : couleurs, chapeaux, traînées. Tout se gagne en jouant.
+// cond : [compteur, nombre], voir compteurs() dans jeu.js
+const COULEURS = {
+  braise:{ nom:'Braise', c:['#f0432a','#ff9a2b','#ffe26a'] },
+  gaz:{ nom:'Bleu gaz', c:['#2b62c9','#57b0f5','#dcf5ff'], cond:['gouttes',9] },
+  follet:{ nom:'Feu follet', c:['#2c9455','#7fd968','#efffb8'], cond:['gouttes',20] },
+  bonbon:{ nom:'Bonbon', c:['#dd3b7c','#ff8fc0','#ffe6f0'], cond:['gouttes',32] },
+  spectre:{ nom:'Spectre', c:['#6438cc','#a582ff','#efe4ff'], cond:['gouttes',46] },
+  encre:{ nom:'Encre', c:['#2a2033','#5d4c74','#cfc2de'], cond:['gouttes',60] },
+  givre:{ nom:'Givre', c:['#63c4dc','#b5ecf7','#ffffff'], cond:['succ',4] },
+  or:{ nom:'Or pur', c:['#cf8400','#ffc42e','#fff8cf'], cond:['ors',10] },
+  arc:{ nom:'Arc-en-ciel', c:['arc'], cond:['lettres',20] }
+};
+const CHAPEAUX = {
+  rien:{ nom:'Tête nue' },
+  casquette:{ nom:'Casquette du jour', w:1.3, h:.6, y:-31, src:'c 1.5,6 1.5,2.5 5,0.3 8.5,2 9,6 #2f6fd0;c 7,4.3 12.5,4.5 13,6 8,6 #1f4fa0;* 5 .7 .6 w', cond:['jours',1] },
+  forme:{ nom:'Haut-de-forme', w:1.4, h:1.3, y:-30, src:'c 3,10.5 2.5,1 3.5,0.5 10.5,0.5 11.5,1 11,10.5 #2a2033;c 0,11 3,10 11,10 14,11 11,12.7 3,12.7 #2a2033;-p 2.9,7.5 11.2,7.5 11.1,10 2.9,10 r', cond:['succ',7] },
+  plume:{ nom:'Plume d’écrivain', w:1.4, h:1.8, y:-29, src:'c 3,18 2,14 4,7 9,1.5 13,0 13,0 13,5 9,11 5,15 w;-k 3,18 5,12 11,3 .5 #a9a4b8', cond:['mots',40] },
+  cornes:{ nom:'Casque viking', w:2, h:1.2, y:-30, src:'=c 4,8 0,6 0.5,0 0.5,0 3,4 6,5 #fff1c9;=c 16,8 20,6 19.5,0 19.5,0 17,4 14,5 #fff1c9;c 4,11 4.5,5 10,1.5 15.5,5 16,11 #9aa3b8;-p 4,9 16,9 16,11.5 4,11.5 #c98a2e', cond:['page',19] },
+  champignon:{ nom:'Champignon', w:1.9, h:1.1, y:-32, src:'c 0,9 2,3 9.5,0 17,3 19,9 9.5,11 r;* 6 4 1.5 w;* 13 4.5 1.3 w;* 9.5 8 1.2 w', cond:['sansfin',5] },
+  couronne:{ nom:'Couronne du roi', w:1.5, h:1, y:-31, src:'p 1,10 0,1 4.5,5 7.5,0 10.5,5 15,1 14,10 j;* 7.5 7.3 1 r;* 3.5 7.5 .7 u;* 11.5 7.5 .7 u', cond:['page',20] },
+  bonnet:{ nom:'Bonnet de Pénombre', w:1.9, h:1.3, y:-30, src:'c 1,12 3,5 8,1 14,1.5 18,7 16,8.5 12,6 13,12 #5a6fd6;* 17 9.5 1.9 w;-k 4,8 8,4.5 12,4.5 .8 #8fa0f0', cond:['page',21] },
+  antenne:{ nom:'Antenne de K-7', w:1, h:1.4, y:-33, src:'=r 4.3 3 1.4 9 G;c 1,13.5 2,11 8,11 9,13.5 g;=o 5 2.2 2.2 2.2 r', cond:['page',22] },
+  dragon:{ nom:'Cornes de Tison', w:1.9, h:1, y:-28, src:'=c 5,10 1,6 0,0 0,0 5,3 8,8 #ffe3a0;=c 14,10 18,6 19,0 19,0 14,3 11,8 #ffe3a0;c 5,10 9.5,8 14,10 #57b97a', cond:['page',23] },
+  nuage:{ nom:'Petit Cumulus', w:2, h:1.1, y:-48, src:'c 1,8 2,4 6,3.5 9,0.5 14,2 16,5 19.5,7 17,10.5 10,10 4,11 #e3ebfa', cond:['page',24] },
+  oreilles:{ nom:'Oreilles de Brume', w:1.8, h:1, y:-28, src:'=c 1,10 1,0 1,0 7,5 7.5,9 #7b86a0;=c 17,10 17,0 17,0 11,5 10.5,9 #7b86a0;c 1,10 9,7 17,10 #7b86a0;-p 2.3,7.5 2.3,3 5,6 p;-p 15.7,7.5 15.7,3 13,6 p', cond:['page',25] },
+  silence:{ nom:'Mini Silence', w:1.4, h:1.5, y:-36, src:'c 1,15 0.5,8 3,2 7,0 11,2 13.5,8 13,15 13,15 10,13.5 7,15 4,13.5 #ffffff;* 5 6.5 1 n;* 9 6.5 1 n;-l 6,9.5 8,9.5 .5 n', cond:['page',26] },
+  aureole:{ nom:'Auréole', w:1.7, h:.6, y:-54, src:'o 8.5 3 8 2.6 j;-o 8.5 3 5.5 1.3 #fff6cf', cond:['succ',15] }
+};
+const TRAINEES = {
+  rien:{ nom:'Aucune' },
+  etincelles:{ nom:'Étincelles', cond:['ors',3] }, virgules:{ nom:'Virgules', cond:['jours',3] }, bulles:{ nom:'Bulles', cond:['page',14] },
+  alphabet:{ nom:'Alphabet', cond:['lettres',8] }, coeurs:{ nom:'Cœurs', cond:['histoires',7] }, etoiles:{ nom:'Étoiles', cond:['sansfin',10] }
+};
+const CONDS = { gouttes:n => `${n} gouttes`, succ:n => `${n} découvertes`, ors:n => `${n} médailles d’or`, lettres:n => `${n} lettres perdues`, jours:n => n > 1 ? `${n} pages du jour` : 'Une page du jour', mots:n => `${n} mots dans la collection`, page:n => `Réussir la page ${n + 1}`, sansfin:n => `${n} pages en mode Sans fin`, histoires:n => `Aider les ${n} personnages` };
+for (const k in CHAPEAUX) { const c = CHAPEAUX[k]; if (c.src) c.spec = { nom:c.nom, w:c.w, h:c.h, mat:'tissu', pouv:[], tags:['vivant'], dessin:tracer(c.w, c.h, c.src) }; }
+// une phrase est cachée dans les vingt premières pages, une lettre par page
+const PHRASE = 'TOUTCOMMENCEPARUNMOT', PHRASE_MOTS = ['TOUT','COMMENCE','PAR','UN','MOT'];
+let TENUE = { c:'braise', h:'rien', t:'rien' };
+
+// Dessine Braise, pieds en (0,0). o : t, pen, dir, cl (paupières), triste, ex
+function peindreBraise(k, o, ten) {
+  const a = 17, t = o.t, pen = o.pen || 0, f = Math.sin(t * .22) * 3; let c = (COULEURS[ten.c] || COULEURS.braise).c;
+  if (c[0] === 'arc') c = [0, 45, 90].map((d, i) => `hsl(${(t * 1.5 + d) % 360} 90% ${[52, 64, 84][i]}%)`);
+  const fl = (s, dy) => { k.beginPath(); k.moveTo(0, -dy); k.bezierCurveTo(-a * s * 1.25, -dy, -a * s * 1.2, -a * 1.5 * s - dy, -a * .55 * s + pen * .3, -a * 1.95 * s - dy); k.bezierCurveTo(-a * .3 * s + pen * .4, -a * 1.7 * s - dy, -a * .25 * s + pen * .6, -a * 2.3 * s - dy, pen + f * .5, -a * 2.95 * s - f - dy); k.bezierCurveTo(a * .5 * s + pen * .5, -a * 2.3 * s - dy, a * 1.35 * s, -a * 1.7 * s - dy, a * 1.05 * s, -a * .7 * s - dy); k.bezierCurveTo(a * .95 * s, -a * .15 * s - dy, a * .5 * s, -dy, 0, -dy); };
+  k.lineJoin = 'round'; fl(1, 0); k.fillStyle = c[0]; k.fill(); k.strokeStyle = ENCRE; k.lineWidth = 3; k.stroke(); fl(.74, 1.5); k.fillStyle = c[1]; k.fill(); fl(.48, 2); k.fillStyle = c[2]; k.fill();
+  const cl = o.cl ?? (t % 210 < 7 ? .12 : 1), ex = o.ex ?? o.dir * 4;
+  k.fillStyle = '#fffaf0'; for (const x of [-6, 6]) { k.beginPath(); k.ellipse(x + ex, -19, 4.6, 5.8 * cl, 0, 0, 7); k.fill(); if (ten.c === 'givre' || ten.c === 'or') { k.lineWidth = 1.2; k.stroke(); } } k.fillStyle = ENCRE;
+  for (const x of [-6, 6]) { k.beginPath(); k.ellipse(x + ex + o.dir * 1.6, -18.5, 2.4, 3.4 * cl, 0, 0, 7); k.fill(); }
+  k.strokeStyle = ten.c === 'encre' ? '#4a3a5c' : ENCRE; k.lineWidth = 2; k.lineCap = 'round'; k.beginPath(); if (o.triste) k.arc(ex, -7, 3, Math.PI, 0); else k.arc(ex, -11, 3, .2, Math.PI - .2); k.stroke();
+  const h = CHAPEAUX[ten.h]; if (h && h.spec) { const im = sprite(h.spec), w = h.w * U, hh = h.h * U; k.save(); k.translate(pen * .45 + ex * .35, h.y + (h.y < -40 ? Math.sin(t * .07) * 1.5 : 0)); k.rotate(pen * .012); k.scale(o.dir < 0 ? -.92 : .92, .92); k.drawImage(im, -w / 2 - im.m, -hh - im.m, im.width / im.R, im.height / im.R); k.restore(); }
+}
