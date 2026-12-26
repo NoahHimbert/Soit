@@ -173,7 +173,7 @@ const annuler = () => { fant = null; $('pose').hidden = true; };
 const tourner = () => { if (fant) { fant.a = (fant.a + Math.PI / 4) % (Math.PI * 2); verifFant(); } };
 $('ligne').onsubmit = e => { e.preventDefault(); audio(); dis ? parlerA(champ.value) : ecrire(champ.value); };
 $('ligneA').onsubmit = e => { e.preventDefault(); audio(); if ($('motA').value.trim()) ecrire($('motA').value); else $('motA').focus(); };
-champ.onfocus = () => { ecrit = true; T.g = T.d = T.h = T.b = 0; if (fant) annuler(); }; champ.onblur = () => ecrit = false;
+champ.onfocus = () => { ecrit = true; document.body.classList.add('ecrit'); T.g = T.d = T.h = T.b = 0; if (fant) annuler(); }; champ.onblur = () => { ecrit = false; document.body.classList.remove('ecrit'); scrollTo(0, 0); };
 champ.oninput = e => { audio(); if (e.data) note(hz(GAMME[(sansAccent(e.data).charCodeAt(0) || 0) % 11] + 12), .12, 'triangle', .1); };
 $('pPoser').onclick = poserFant; $('pTourner').onclick = tourner; $('pAnnuler').onclick = annuler;
 let gomme = false; const mGomme = v => { gomme = v; $('bGomme').setAttribute('aria-pressed', v); };
@@ -204,7 +204,13 @@ addEventListener('keydown', e => {
   const k = TOUCHES[e.code]; if (k) { e.preventDefault(); if (!e.repeat) appui(k, 1); }
 });
 addEventListener('keyup', e => { const k = TOUCHES[e.code]; if (k) T[k] = 0; }); addEventListener('blur', () => { T.g = T.d = T.h = T.b = 0; });
-document.querySelectorAll('[data-t]').forEach(b => { const k = b.dataset.t; b.onpointerdown = e => { e.preventDefault(); audio(); appui(k, 1); }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { if (k !== 'e') T[k] = 0; }; b.oncontextmenu = e => e.preventDefault(); });
+document.querySelectorAll('[data-t]').forEach(b => { const k = b.dataset.t, fin = () => { b.classList.remove('actif'); if (k !== 'e') T[k] = 0; }; b.onpointerdown = e => { e.preventDefault(); audio(); b.classList.add('actif'); appui(k, 1); }; b.onpointerup = b.onpointercancel = fin; });
+// une seule barre pour gauche et droite : le pouce peut glisser d'un côté à l'autre sans se lever
+{ const pad = $('pad'), [sg, sd] = pad.children, cote = v => { T.g = +(v < 0); T.d = +(v > 0); sg.classList.toggle('actif', v < 0); sd.classList.toggle('actif', v > 0); }, lire = e => { const r = pad.getBoundingClientRect(); cote(e.clientX < r.left + r.width / 2 ? -1 : 1); }; let doigt = null;
+  pad.onpointerdown = e => { e.preventDefault(); audio(); doigt = e.pointerId; try { pad.setPointerCapture(doigt); } catch {} lire(e); }; pad.onpointermove = e => { if (e.pointerId === doigt) lire(e); }; pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = e => { if (e.pointerId === doigt) { doigt = null; cote(0); } }; }
+// iOS : ni loupe, ni sélection, ni zoom quand on garde le doigt appuyé
+for (const z of [document.querySelector('.pouces'), can]) for (const n of ['touchstart', 'touchend', 'touchmove']) z.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); }, { passive:false });
+document.addEventListener('gesturestart', e => e.preventDefault());
 
 const vv = window.visualViewport; vv?.addEventListener('resize', () => { const k = innerHeight - vv.height - vv.offsetTop; $('bas').style.transform = k > 60 ? `translateY(${-k}px)` : ''; });
 
@@ -360,7 +366,8 @@ function image(t) {
   if (enJeu && !$('horloge').hidden) $('temps').textContent = temps(M.chrono);
   if (!$('robe').hidden) { tRobe++; portrait($('grandeBraise'), TENUE, 2, tRobe); }
   const vo = !!voisin() && !fant; if ($('bParler').hidden === vo) { $('bParler').hidden = !vo; if (!vo && dis && !fant) modeDire(false); }
-  const c = enJeu && M.jeu === 'libre' ? (M.monture ? 'Descendre' : M.porte ? 'Lâcher' : cible(M)?.monte ? 'Monter' : 'Prendre') : 'Prendre'; if ($('bPrendre').textContent !== c) $('bPrendre').textContent = c;
+  const c = enJeu && M.jeu === 'libre' ? (M.monture ? 'Sortir' : M.porte ? 'Lâcher' : (cible(M) ? (cible(M).monte ? 'Monter' : 'Prendre') : '')) : ''; if ($('bPrendre').textContent !== c) { $('bPrendre').hidden = !c; $('bPrendre').textContent = c; }
+  const bas = enJeu && !!(M.grimpe || (M.monture && (M.monture.P('vole') || M.monture.P('plonge'))) || (M.porte && M.porte.P && M.porte.P('ballon'))); if ($('bBas').hidden === bas) { $('bBas').hidden = !bas; if (!bas) T.b = 0; }
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ page:enJeu && iPage >= 0 ? iPage : -1 }));
 nouveautes(); accueil(); grille(); etats(); const dep = d => { if (d && d.page >= 0 && PAGES[d.page]) lancer(PAGES[d.page]); }; if (hot?.ready) hot.ready(dep); else dep(hot?.data);

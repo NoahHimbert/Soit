@@ -562,7 +562,7 @@ function dessiner(w, fant) {
   if (w.page.vitrine && !w.fSol) w.fSol = .55;
   const vh = clamp(H / 40, 12.5, 17); E = Math.min(H / (vh * U), L / (13 * U)); if (L > H * 1.2) E = H / (vh * U);
   if (w.page.vitrine) E = Math.min(H * w.fSol / (8.6 * U), L / ((L > H ? 21 : 12.6) * U));
-  const p = w.pal, f = w.page.vitrine ? w.fSol : L < 700 && H > L ? .56 : .64; w.cam.f = f; g.imageSmoothingQuality = 'high';
+  const p = w.pal, f = w.page.vitrine ? w.fSol : H < 520 ? .5 : L < 700 && H > L ? .56 : .64; w.cam.f = f; g.imageSmoothingQuality = 'high';
   if (!w.cam.pret) { w.cam.pret = 1; }
   fond(w); oiseaux(w); versEcran(w);
   const vx0 = w.cam.x - L / E / 2, vx1 = w.cam.x + L / E / 2, vy0 = w.cam.y - H * f / E, vy1 = w.cam.y + H * (1 - f) / E;
