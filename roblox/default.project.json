@@ -1,0 +1,16 @@
+{
+  "name": "Soit",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": { "Soit": { "$path": "src/partage" } },
+    "ServerScriptService": { "Soit": { "$path": "src/serveur" } },
+    "StarterPlayer": {
+      "$properties": { "CharacterWalkSpeed": 18, "CharacterJumpPower": 50, "CharacterUseJumpPower": true, "CameraMaxZoomDistance": 90 },
+      "StarterPlayerScripts": { "Soit": { "$path": "src/client" } }
+    },
+    "Players": { "$properties": { "CharacterAutoLoads": true } },
+    "Workspace": { "$properties": { "Gravity": 196.2, "StreamingEnabled": false, "FallenPartsDestroyHeight": -500 } },
+    "Lighting": { "$properties": { "Brightness": 2, "ClockTime": 14, "GlobalShadows": true, "Ambient": [0.55, 0.55, 0.6], "OutdoorAmbient": [0.6, 0.6, 0.65] } },
+    "SoundService": { "$properties": { "RespectFilteringEnabled": true } }
+  }
+}
