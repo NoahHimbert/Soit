@@ -71,5 +71,5 @@ function chaudron(o) {
   function reveiller() { if (!tourne) { tourne = true; requestAnimationFrame(boucle); } }
   $('cIndice').onclick = indice; $('cVider').onclick = () => { if (!occupe) { pot = []; etiquette(); dit(''); } }; $('cCherche').oninput = e => { filtre = e.target.value; chercher(); };
   $('cJouer').onclick = () => sortie && sortie.s && o.jouer({ ...sortie.s, cle:sortie.m, nom:nom(sortie.m) });
-  return { ouvrir() { pot = []; sortie = silhouette = null; occupe = false; $('cJouer').hidden = $('cGain').hidden = true; filtre = $('cCherche').value = ''; dit(trouves() ? '' : 'Sept choses pour commencer. Tout le reste du monde est dedans.'); etagere(); compte(); etiquette(); reveiller(); }, trouves, ajouter };
+  return { ouvrir() { pot = []; sortie = silhouette = null; occupe = false; $('cJouer').hidden = $('cGain').hidden = true; filtre = $('cCherche').value = ''; dit(trouves() ? '' : 'Quatre éléments pour commencer. Tout le reste du monde est dedans.'); etagere(); compte(); etiquette(); reveiller(); }, trouves, ajouter };
 }
