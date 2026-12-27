@@ -287,8 +287,8 @@ local function pleuvoir(x, i, dt)
 		virgules = {}
 		if o then
 			local c = hex(Pages.PALETTES[Pages.PAGES[i].pal].eau)
-			for _ = 1, 45 do
-				table.insert(virgules, { tete = goutte(Enum.PartType.Ball, Vector3.new(0.9, 0.9, 0.9), c), queue = goutte(Enum.PartType.Block, Vector3.new(0.35, 1, 0.35), c), x = 0, y = -1, z = 0 })
+			for k = 1, 45 do -- chacune à sa hauteur, sinon elles tombent toutes en rang
+				table.insert(virgules, { tete = goutte(Enum.PartType.Ball, Vector3.new(0.9, 0.9, 0.9), c), queue = goutte(Enum.PartType.Block, Vector3.new(0.35, 1, 0.35), c), x = 0, y = -k * 26 / 45, z = 0 })
 			end
 		end
 	end

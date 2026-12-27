@@ -137,11 +137,16 @@ local function construire(plan)
 		local P = Pages.PALETTES[p.pal]
 		decor(monde, p.pal, pg.x0, pg.x1, pg.y0, i)
 		local clair = p.pal == "nuit"
-		ecriteau(monde, CFrame.new(pg.x0 + 20, pg.y0 + 26, -50), 60, 12, i .. ". " .. p.titre, clair and "fffaf0" or "241229", 78)
+		ecriteau(monde, CFrame.new(pg.x0 + 20, pg.y0 + 24.4, -50), 60, 12, i .. ". " .. p.titre, clair and "fffaf0" or "241229", 78)
 
 		-- l'histoire est imprimée dans l'épaisseur du sol, comme sur la tranche du livre
 		local n = p.m[1][2] * U - 2
-		ecriteau(monde, CFrame.new(pg.x0 + 1 + n / 2, pg.y0 - 6, Z / 2 + 0.5), n, 8, p.texte, P.ciel, 24)
+		local t = ecriteau(monde, CFrame.new(pg.x0 + 1 + n / 2, pg.y0 - 2.4, Z / 2 + 0.5), n, 2.2, p.texte, clair and P.soleil or P.ciel, 22)
+		t.TextScaled = true -- elle tient entre l'herbe et la barre d'écriture
+		t.TextYAlignment = Enum.TextYAlignment.Top
+		local c = Instance.new("UITextSizeConstraint")
+		c.MaxTextSize = 22
+		c.Parent = t
 
 		-- la lampe de fin de page
 		local l = Instance.new("Model")
@@ -233,8 +238,8 @@ local function construire(plan)
 	-- la fin
 	local f = plan.fin
 	decor(monde, "aube", f.x0, f.x1 + 60, f.y, 99)
-	ecriteau(monde, CFrame.new(f.x0 + 40, f.y + 38, -50), 90, 14, "Le monde a retrouvé ses mots.", "241229", 76)
-	ecriteau(monde, CFrame.new(f.x0 + 40, f.y + 26, -50), 90, 8, "Merci d’avoir joué. Soit, créé par Noah Himbert.", "e8402f", 44)
+	ecriteau(monde, CFrame.new(f.x0 + 40, f.y + 25.5, -50), 90, 14, "Le monde a retrouvé ses mots.", "241229", 76)
+	ecriteau(monde, CFrame.new(f.x0 + 40, f.y + 19.5, -50), 90, 8, "Merci d’avoir joué. Soit, créé par Noah Himbert.", "241229", 44)
 	return monde, vues
 end
 
