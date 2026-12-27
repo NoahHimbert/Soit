@@ -11,6 +11,12 @@ function chaudron(o) {
   const trouves = () => TOUS_MEL.filter(m => S.mel[m]).length, dit = x => { $('cDit').textContent = x; };
   function compte() { const n = trouves(), plus = new Set(Object.keys(S.inv).filter(invente).map(c => S.inv[c].r).filter(r => S.mel[r] && !TOUS_MEL.includes(r))).size; $('cCompte').textContent = `${n} trouvaille${n > 1 ? 's' : ''} sur ${TOUS_MEL.length}` + (plus > 0 ? `, et ${plus} inventée${plus > 1 ? 's' : ''} par Claude.` : '.'); $('cJauge').style.width = 100 * n / TOUS_MEL.length + '%'; }
   function etiquette() { $('cPot').textContent = pot.length ? `${nom(pot[0].m)} + ${pot[1] ? nom(pot[1].m) : '…'}` : 'Choisis deux choses.'; $('cVider').disabled = !pot.length || occupe; for (const [m, b] of cases) b.classList.toggle('pris', pot.some(p => p.m === m)); }
+  // vider l'étagère : on demande toujours confirmation, et les tenues déjà gagnées restent
+  function demander(v) { const n = Object.keys(S.mel).length; $('cSur').hidden = !v; $('cZero').hidden = v || !n; if (v) { $('cSurTxt').textContent = `Vider l’étagère et revenir aux quatre éléments ? ${n > 1 ? `Tes ${n} trouvailles seront perdues` : 'Ta trouvaille sera perdue'}. Tes pages et tes tenues ne bougent pas.`; $('cNon').focus({ preventScroll:true }); $('cReset').scrollIntoView({ block:'end' }); } }
+  function remettreAZero() {
+    if (occupe) return; S.melMax = Math.max(S.melMax || 0, Object.keys(S.mel).length); S.mel = {}; S.inv = {}; S.melZero = Date.now(); o.sauver();
+    pot = []; sortie = silhouette = vise = null; $('cJouer').hidden = $('cGain').hidden = true; filtre = $('cCherche').value = ''; etagere(); compte(); etiquette(); demander(false); dit('Étagère vide. Quatre éléments, et tout le reste à refaire.'); $('cCherche').focus({ preventScroll:true }); $('cCherche').blur();
+  }
   function casier(m) {
     const li = document.createElement('li'), b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('span'); s.textContent = nom(m); b.append(c, s); li.append(b); b.onclick = () => ajouter(m); cases.set(m, b); b.dataset.m = m;
     voir.observe(b); return li;
@@ -35,7 +41,7 @@ function chaudron(o) {
       if (cases.size) { $('cListe').prepend(casier(r.r)); chercher(); cases.get(r.r).classList.add('neuf'); }
       const g = [trouves() >= 10 && o.succes('chaudron'), trouves() >= TOUS_MEL.length && o.succes('alchimie')].filter(Boolean).map(x => `Découverte : ${x}.`).concat(o.gains().map(x => `Dans la garde-robe : ${x}.`)); $('cGain').textContent = g.join(' '); $('cGain').hidden = !g.length;
     }
-    o.sauver(); compte(); fin();
+    o.sauver(); compte(); demander(false); fin();
   }
   function fin() { setTimeout(() => { pot = []; occupe = false; etiquette(); }, DOUX ? 100 : 350); }
   function indice() { // une recette dont on possède déjà les deux ingrédients
@@ -69,7 +75,8 @@ function chaudron(o) {
   }
   function boucle() { if ($('chaudron').hidden) { tourne = false; return; } requestAnimationFrame(boucle); dessiner(); }
   function reveiller() { if (!tourne) { tourne = true; requestAnimationFrame(boucle); } }
+  $('cZero').onclick = () => { if (!occupe) demander(true); }; $('cNon').onclick = () => demander(false); $('cOui').onclick = remettreAZero;
   $('cIndice').onclick = indice; $('cVider').onclick = () => { if (!occupe) { pot = []; etiquette(); dit(''); } }; $('cCherche').oninput = e => { filtre = e.target.value; chercher(); };
   $('cJouer').onclick = () => sortie && sortie.s && o.jouer({ ...sortie.s, cle:sortie.m, nom:nom(sortie.m) });
-  return { ouvrir() { pot = []; sortie = silhouette = null; occupe = false; $('cJouer').hidden = $('cGain').hidden = true; filtre = $('cCherche').value = ''; dit(trouves() ? '' : 'Quatre éléments pour commencer. Tout le reste du monde est dedans.'); etagere(); compte(); etiquette(); reveiller(); }, trouves, ajouter };
+  return { ouvrir() { pot = []; sortie = silhouette = null; occupe = false; $('cJouer').hidden = $('cGain').hidden = true; filtre = $('cCherche').value = ''; dit(trouves() ? '' : 'Quatre éléments pour commencer. Tout le reste du monde est dedans.'); etagere(); compte(); etiquette(); demander(false); reveiller(); }, trouves, ajouter };
 }
