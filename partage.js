@@ -33,12 +33,13 @@ const BRIQUES = {
   perso:{ nom:'Personnage', aide:'trois envies à deviner', choix:{ roi:'Le roi', fantome:'Le fantôme', robot:'Le robot', dragonnet:'Le petit dragon', nuage:'Le nuage', loup:'La louve', silence:'Le Silence' }, a:'roi' }
 };
 const REGLES = { aucune:['Aucune', {}], vol:['Rien qui vole', { sansVol:true }], e:['Pas de lettre E', { lettre:'e' }], a:['Pas de lettre A', { lettre:'a' }], l5:['5 lettres maximum', { lmax:5 }], vivant:['Seulement des êtres vivants', { seul:'vivant' }] };
-const DECORS = { aube:'Aube', maree:'Marée', jardin:'Jardin', soir:'Soir', nuit:'Nuit', silence:'Silence', cahier:'Cahier', lave:'Lave', espace:'Espace' };
+const DECORS = { aube:'Aube', maree:'Marée', jardin:'Jardin', soir:'Soir', nuit:'Nuit', silence:'Silence', cahier:'Cahier', lave:'Lave', espace:'Espace', foret:'Forêt', cime:'Cimes', glace:'Glace', rubis:'Rubis', or:'Or' };
 const deBrique = b => { const B = BRIQUES[b.k]; return B.m || (b.k === 'perso' ? ['perso', b.a] : b.k === 'combat' ? ['combat', [b.a]] : B.a ? [b.k, b.a] : [b.k]); };
 const versBrique = m => m[0] === 'bete' ? { k:m[1] === 'chat' ? 'chat' : 'geant' } : m[0] === 'combat' ? (m[1].length === 1 ? { k:'combat', a:m[1][0] } : null) : m[0] === 'perso' ? (typeof m[1] === 'string' ? { k:'perso', a:m[1] } : null) : BRIQUES[m[0]] ? { k:m[0], a:m[1] } : null;
 // le profil de la page, vu de loin
 function apercu(c, page) {
   const w = monde(page), P = w.pal, L = Math.max(300, c.clientWidth || 600), H = 170, R = 2; c.width = L * R; c.height = H * R; const k = c.getContext('2d'); k.scale(R, R); k.fillStyle = P.ciel; k.fillRect(0, 0, L, H); k.fillStyle = P.soleil; k.beginPath(); k.arc(L * .8, 52, 34, 0, 7); k.fill();
+  if (page.plan) { const e = Math.min(L / w.large, H / page.plan.length), ox = (L - w.large * e) / 2, oy = (H - page.plan.length * e) / 2 - (w.haut + 3) * e; const boite = (q, y1) => k.fillRect(ox + q.x0 * e, oy + (q.y0 ?? q.y) * e, (q.x1 - q.x0) * e + .5, (y1 - (q.y0 ?? q.y)) * e + .5); k.fillStyle = P.sol; for (const q of w.blocs) boite(q, q.y1); k.fillStyle = P.herbe; for (const q of w.unis) boite(q, q.y + .5); return; }
   const s = w.sols.filter(q => !q.mur), haut = Math.min(-5.5, ...s.map(q => q.y - 5.2)), bas = 2.5, e = Math.min(L / (w.fin + 1), H / (bas - haut)), ox = (L - w.fin * e) / 2, X = x => ox + x * e, Y = y => H - (bas - y) * e;
   for (const q of w.eaux) { k.fillStyle = P.eau; k.fillRect(X(q.x0), Y(q.y), (q.x1 - q.x0) * e, H); }
   for (const q of w.pluies) { k.strokeStyle = P.sol; k.lineWidth = 1.5; for (let x = q.x0 + .4; x < q.x1; x += .9) { k.beginPath(); k.moveTo(X(x), 6 + (x * 37 % 20)); k.lineTo(X(x - .3), Y(q.y) - 6 - (x * 53 % 16)); k.setLineDash([5, 7]); k.stroke(); } k.setLineDash([]); }

@@ -9,6 +9,11 @@ const PALETTES = {
   cahier: { ciel:'#e9f1fb', soleil:'#ffffff', loin:'#d3e2f5', mi:'#b3cdec', sol:'#1f2c5c', herbe:'#e8402f', eau:'#3d6fe0', lignes:'#b9d2ef' },
   lave:   { ciel:'#ffb347', soleil:'#fff0a8', loin:'#f58a3a', mi:'#c9442f', sol:'#33101f', herbe:'#ff6a2b', eau:'#2f6fd0' },
   espace: { ciel:'#1b1348', soleil:'#e9e5ff', loin:'#38297c', mi:'#271b5c', sol:'#0c0726', herbe:'#8adcec', eau:'#2f6fd0', etoiles:1 },
+  foret:  { ciel:'#8fd8b8', soleil:'#fff6c9', loin:'#4fae93', mi:'#1f6f6a', sol:'#12293a', herbe:'#ffb43c', eau:'#2a6fc0' },
+  cime:   { ciel:'#8ec9ff', soleil:'#fffbe6', loin:'#7f9ff0', mi:'#5560c4', sol:'#221a5a', herbe:'#ff7aa8', eau:'#2f6fd0' },
+  glace:  { ciel:'#cfe4ff', soleil:'#ffffff', loin:'#a3bdf2', mi:'#6d7fd6', sol:'#232a66', herbe:'#f3fbff', eau:'#3f86e0' },
+  rubis:  { ciel:'#ff7a6b', soleil:'#ffe3b0', loin:'#d9405c', mi:'#8a1f52', sol:'#2a0a2c', herbe:'#ffc42e', eau:'#5a4fd0' },
+  or:     { ciel:'#ffe08a', soleil:'#ffffff', loin:'#ffc04d', mi:'#d9822b', sol:'#4a1f3c', herbe:'#fff0c2', eau:'#2f7fd0' },
   silence:{ ciel:'#eceaf0', soleil:'#ffffff', loin:'#d3d0dc', mi:'#a9a4b8', sol:'#1d1926', herbe:'#e8402f', eau:'#5a5670' }
 };
 // Les personnages. « secret » n'est lu que par Claude ; aime et déteste servent quand il ne répond pas.
@@ -179,13 +184,15 @@ const SUCCES = {
   boutsardine:['Bien conservé','Un secret, au fond de la boîte'],
   point:['Fin de phrase','Faire éclater le Point final'], mille:['Œil de lynx','Toucher une cible en plein vol'],
   chaudron:['Apprenti','Réussir dix mélanges au chaudron'], alchimie:['Grand alchimiste','Trouver tout ce que cache le chaudron'], magie:['Formule','Prononcer un premier mot magique'], grimoire:['Grimoire complet','Connaître tous les mots magiques'],
-  neuf:['Néologue','Faire inventer dix mots à Claude'], lexique:['Lexicographe','Cinquante mots dans la collection'], boss:['Le dernier mot','Battre le Voleur de mots']
+  neuf:['Néologue','Faire inventer dix mots à Claude'], lexique:['Lexicographe','Cinquante mots dans la collection'], boss:['Le dernier mot','Battre le Voleur de mots'],
+  double:['En l’air','Sauter une deuxième fois, sans rien sous les pieds'], pietine:['Point à la ligne','Sauter sur la tête d’une rature'], sommet:['Au sommet','Terminer l’ascension'], premot:['Le premier mot','Rallumer le ciel'], cent:['Cent mètres','Monter à cent mètres dans la tour'], intact:['Sans une rature','Finir une page d’ascension sans s’éteindre'], tresor:['Enlumineur','Trouver les trois enluminures d’une page'], elegance:['Tiré à quatre épingles','Porter quelque chose dans chaque rayon']
 };
 
-PAGES.forEach((q, i) => { if (i < 20) q.lettre = { i, c:PHRASE[i] }; if (i >= 20 && i < 27) q.regle = { txt:'Trois envies cachées à deviner. Un cœur chacune.' }; });
+PAGES.push(...PLANS);
+PAGES.forEach((q, i) => { q.eti = 1; if (i < 20) q.lettre = { i, c:PHRASE[i] }; if (i >= 20 && i < 27) q.regle = { txt:'Trois envies cachées à deviner. Un cœur chacune.' }; });
 // Les temps à battre, en soixantièmes de seconde : or, argent, bronze.
 const longueur = p => p.m.reduce((a, [t, n]) => a + (t === 'mur' ? 0 : typeof n === 'number' && t !== 'cible' ? n + (t === 'plaque' ? 0 : t === 'noyee' ? 6.9 : 0) : { ronces:4.4, roc:3.8, cle:16.5, combat:15.9, cible:11.9 }[t] || 7), 0);
-const cibles = p => { if (p.libre || p.infini || p.m.some(k => k[0] === 'perso')) return null; const o = longueur(p) * U / 3.5 * 1.2 / (p.vent ? .6 : 1) + p.par * 80 + 50 + p.m.reduce((a, k) => a + (k[0] === 'combat' ? k[1].reduce((b, t) => b + (ENN[t].boss ? 1500 : 240), 0) : 0), 0); return [o, o * 1.6, o * 2.6]; };
+const cibles = p => { if (p.plan) return p.or ? [p.or * 60, p.or * 96, p.or * 160] : null; if (p.libre || p.infini || p.m.some(k => k[0] === 'perso')) return null; const o = longueur(p) * U / 3.5 * 1.2 / (p.vent ? .6 : 1) + p.par * 80 + 50 + p.m.reduce((a, k) => a + (k[0] === 'combat' ? k[1].reduce((b, t) => b + (ENN[t].boss ? 1500 : 240), 0) : 0), 0); return [o, o * 1.6, o * 2.6]; };
 const medaille = (p, t) => { const c = cibles(p); return !c || !t ? -1 : t <= c[0] ? 0 : t <= c[1] ? 1 : t <= c[2] ? 2 : -1; };
 
 // L'arène : des vagues de plus en plus fournies, au même endroit.
