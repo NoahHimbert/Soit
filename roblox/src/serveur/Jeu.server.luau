@@ -660,9 +660,12 @@ end)
 rCollection.OnServerInvoke = function(j)
 	local e, l = joueurs[j], {}
 	for m in e and e.mots or {} do
-		table.insert(l, Lire.MOTS[m].nom)
+		table.insert(l, m)
 	end
-	table.sort(l)
+	table.sort(l) -- les clés n'ont pas d'accent : « échelle » se range à E
+	for i, m in l do
+		l[i] = Lire.MOTS[m].nom
+	end
 	return l
 end
 

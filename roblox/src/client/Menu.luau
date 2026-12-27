@@ -64,8 +64,11 @@ function Menu.installer(gui, faire, change)
 		local s = gui.AbsoluteSize
 		local L = math.min(s.X - 24, 1080)
 		local x0, g = (s.X - L) / 2, 10
+		for _, t in { sJouer, sPages, sBlanche, sColl } do
+			t.TextSize = s.X >= 640 and s.X < 900 and 12 or 14 -- téléphone couché : les tuiles sont étroites
+		end
 		if s.X < 640 then -- téléphone debout
-			local y = s.Y * 0.56
+			local y = math.min(s.Y * 0.56, s.Y - 340) -- la place des tuiles et de la signature
 			jouer.Position, jouer.Size = UDim2.fromOffset(x0, y), UDim2.fromOffset(L, 92)
 			for i, b in { bPages, bBlanche, bColl } do
 				b.Position, b.Size = UDim2.fromOffset(x0, y + 102 + (i - 1) * 72), UDim2.fromOffset(L, 64)
@@ -130,7 +133,7 @@ function Menu.installer(gui, faire, change)
 		local b, s, t = tuile(liste, P.ciel, "", 17, p.pal == "nuit" and PAPIER or ENCRE)
 		b.LayoutOrder = i
 		local n = etiquette(b, { Name = "Numero", Size = UDim2.new(1, -24, 0, 26), Font = TITRE, TextSize = 24, Text = tostring(i), TextColor3 = t.TextColor3 })
-		local rond = faire("Frame", b, { Name = "Lampe", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = hex("ffe26a") })
+		local rond = faire("Frame", b, { Name = "Lampe", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = hex("fff8c9") }) -- plus claire que les cases jaunes
 		coin(rond, 9)
 		faire("UIStroke", rond, { Color = ENCRE, Thickness = 2 })
 		cases[i] = { b = b, s = s, t = t, n = n, rond = rond, p = p, couleur = b.BackgroundColor3, encre = t.TextColor3 }
@@ -171,6 +174,12 @@ function Menu.installer(gui, faire, change)
 	coin(fin, 14)
 	faire("UIStroke", fin, { Color = ENCRE, Thickness = 3 })
 	cadres.fin = fin
+	local function poserFin() -- écran large : à droite, pour voir la lampe s'allumer
+		local l = gui.AbsoluteSize.X
+		fin.Position = l < 700 and UDim2.fromScale(0.5, 0.48) or UDim2.new(0, math.min(l * 0.68, l - 232), 0.48, 0)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(poserFin)
+	poserFin()
 	local fTitre = etiquette(fin, { Position = UDim2.fromOffset(20, 14), Size = UDim2.new(1, -40, 0, 46), Font = TITRE, TextSize = 38, Text = "Allumée." })
 	local fTexte = etiquette(fin, { Position = UDim2.fromOffset(20, 62), Size = UDim2.new(1, -40, 0, 42), TextSize = 17 })
 	local function choix(nom, pos, taille, fond, encre)
@@ -233,10 +242,12 @@ function Menu.installer(gui, faire, change)
 	actualiser()
 
 	local commandes
-	local function bouger(oui) -- pendant un menu, les touches ne déplacent pas le personnage
+	local function bouger() -- pendant un menu, les touches ne déplacent pas le personnage
+		local c = moi.Character or moi.CharacterAdded:Wait()
+		c:WaitForChild("Humanoid", 10)
 		pcall(function()
 			commandes = commandes or require(moi:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
-			if oui then
+			if Menu.ecran == nil then
 				commandes:Enable()
 			else
 				commandes:Disable()
@@ -250,7 +261,7 @@ function Menu.installer(gui, faire, change)
 		end
 		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, nom == nil)
 		change(nom ~= nil)
-		task.spawn(bouger, nom == nil)
+		task.spawn(bouger)
 	end
 	Menu.montrer("accueil")
 end

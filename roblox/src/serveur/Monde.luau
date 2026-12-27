@@ -139,7 +139,7 @@ local function construire(plan)
 	-- l'accueil : une scène de nuit, loin du livre, que la caméra regarde pendant le menu
 	local A = Pages.ACCUEIL
 	decor(monde, "nuit", A.X - 260, A.X + 260, A.Y, 42, true)
-	bloc(monde, "Sol", A.X - 260, A.X + 260, A.Y - 60, A.Y - 1, Z, "120a30").Material = Enum.Material.Cardboard
+	bloc(monde, "Sol", A.X - 260, A.X + 260, A.Y - 140, A.Y - 1, Z, "120a30").Material = Enum.Material.Cardboard
 	bloc(monde, "Herbe", A.X - 260, A.X + 260, A.Y - 1, A.Y, Z + 0.6, "ff8fb0").Material = Enum.Material.Cardboard
 	local lune = piece("Part", monde, Vector3.new(1.5, 56, 56), CFrame.new(A.X + 26, A.Y + 17, -40) * CFrame.Angles(0, math.rad(90), 0), hex("cfc4ff"))
 	lune.Name, lune.Shape = "Lune", Enum.PartType.Cylinder

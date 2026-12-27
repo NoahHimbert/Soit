@@ -201,8 +201,12 @@ local function ambiance(i)
 	TweenService:Create(couleurs, TweenInfo.new(1.2), { Brightness = 0, Saturation = p and p.pal == "silence" and -0.55 or 0.08 }):Play()
 end
 
+local visite, cote = 0, 9 -- cote : ce que la caméra montre devant le joueur
 local function montrer(i)
 	pageVue = i
+	visite += 1
+	cote = 9
+	local v = visite
 	ambiance(i)
 	local p = Pages.PAGES[i]
 	bRefaire.Visible = p ~= nil
@@ -214,6 +218,7 @@ local function montrer(i)
 		for _, m in p.m do
 			if m[1] == "cle" then -- la clé est en haut : la carte ne doit pas la cacher
 				recit.Visible = false
+				cote = 16
 			end
 		end
 		titre.Text = i .. " / " .. NB .. "   " .. p.titre
@@ -231,7 +236,7 @@ local function montrer(i)
 		indice.Text = "La page blanche t’attend."
 	end
 	task.delay(12, function() -- le récit se replie, le titre reste
-		if pageVue == i then
+		if visite == v then
 			recit.Visible = false
 		end
 	end)
@@ -339,7 +344,7 @@ RunService:BindToRenderStep("SoitCamera", Enum.RenderPriority.Camera.Value + 1, 
 		local A = Pages.ACCUEIL
 		local t = os.clock()
 		local bas = Vector3.new(A.X + (forme < 1 and -8 or 2) + math.sin(t * 0.25) * 1.5, A.Y + (forme < 1 and 4 or 1), 0)
-		cam.CFrame = CFrame.lookAt(bas + Vector3.new(math.sin(t * 0.25) * 3, 7, 62 * math.clamp(1.6 / math.max(forme, 0.4), 1, 2.6)), bas)
+		cam.CFrame = CFrame.lookAt(bas + Vector3.new(math.sin(t * 0.25) * 3, 7, 62 * math.clamp(1.6 / math.max(forme, 0.4), 1, 3)), bas)
 		if pageVue ~= "accueil" then
 			pageVue = "accueil"
 			ambiance(18)
@@ -363,7 +368,7 @@ RunService:BindToRenderStep("SoitCamera", Enum.RenderPriority.Camera.Value + 1, 
 	end
 	-- un écran en hauteur voit moins large : on recule
 	local dist = 45 * math.clamp(1.5 / math.max(forme, 0.4), 1, 1.9)
-	local but = Vector3.new(r.Position.X + 9, r.Position.Y + 7, 0)
+	local but = Vector3.new(r.Position.X + cote, r.Position.Y + 7, 0)
 	if not vise or (vise - but).Magnitude > 90 then
 		vise = but
 	end
