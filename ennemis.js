@@ -9,7 +9,8 @@ const ENN = {
   gomme:{ nom:'Gomme', pv:6, w:2.2, h:1.5, v:.75, m:{ choc:.7, feu:.4, coupe:.3, ami:.25, boum:2.2, perce:1.3, eau:.2, vent:0 }, dit:'Efface tes objets d’un simple contact. Sa bague en métal est son point faible.' },
   point:{ nom:'Exclamation', pv:3, w:1, h:2.1, v:0, m:{}, dit:'Crie des points. Mets-toi derrière quelque chose de solide.' },
   grande:{ nom:'La Grande Rature', pv:16, w:3.4, h:3.2, v:1.2, boss:1, m:{ froid:.5, vent:0 }, dit:'Toute une page de ratures. Quand elle a foncé, elle est sonnée : c’est le moment.' },
-  stylo:{ nom:'Le Stylo rouge', pv:9, w:1.3, h:4.4, v:2.6, vole:1, boss:1, m:{}, dit:'Il corrige le monde entier et refuse les répétitions.' }
+  stylo:{ nom:'Le Stylo rouge', pv:9, w:1.3, h:4.4, v:2.6, vole:1, boss:1, masc:1, m:{}, dit:'Il corrige le monde entier et refuse les répétitions.' },
+  final:{ nom:'Le Point final', pv:5, w:2.5, h:2.5, v:1.15, boss:1, masc:1, m:{}, dit:'Il avale tout ce qui dépasse. Il n’a jamais su s’arrêter à temps.' }
 };
 const PEURS = [['feu', 'ce qui brûle'], ['choc', 'ce qui est lourd et qui tombe'], ['ami', 'ce qui est vivant']];
 function crier(w, txt, x, y, c = '#fffaf0', r = 30) { w.part.push({ x, y, vx:(Math.random() - .5), vy:-1.5, c, txt, r, t:50, g:.01 }); }
@@ -18,12 +19,22 @@ function creerEnnemi(w, t, x, z) {
   const e = { t, E, pv:E.pv, b, z, x0:x, ne:Math.floor(Math.random() * 60), dir:-1, gel:0, charme:0, mal:0, cd:new Map(), etat:'', te:0, vus:new Map() }; b.ennemi = e; if (t === 'stylo') b.collisionFilter.mask = 0; Composite.add(w.eng.world, b); w.enn.push(e); return e;
 }
 function vague(w, z, liste) { liste.forEach((t, i) => creerEnnemi(w, t, z.x0 + (z.x1 - z.x0) * (.42 + .5 * (i + .5) / liste.length), z)); }
+// Le Point final ne craint pas les coups : il faut lui faire avaler ce qui ne passe pas.
+function avaler(w, e, o) {
+  if (e.etat === 'digere') return; const p = e.b.position, id = o.s.dessin.join('|'), a = k => o.P(k), v = e.vus.has(id), haut = p.y - e.E.h * U / 2 - 14; e.vus.set(id, 1);
+  const d = v ? 0 : a('explose') ? 2 : ['coupe', 'perce', 'feu', 'froid'].some(a) || o.s.tags.includes('effrayant') || o.choc >= 8 ? 1 : 0, bon = !v && !d && o.s.tags.includes('mangeable');
+  oter(w, o, [ENCRE, '#fffaf0']); ev.son('avale'); e.gonfle = 1; e.etat = 'digere'; e.te = 0; e.mal = d ? 40 : 0;
+  if (d) { crier(w, d > 1 ? 'BOUM !' : a('feu') ? 'Ça brûle !' : a('froid') ? 'Brrr !' : a('coupe') || a('perce') ? 'Ça pique !' : o.choc >= 8 ? 'Trop lourd !' : 'Il me mord !', p.x, haut, '#ffcc2e', 34); if (d > 1) { ev.son('boum'); w.secousse = 14; } coup(w, e, d, 'repas'); }
+  else if (bon) { e.pv = Math.min(e.E.pv, e.pv + 1); crier(w, 'Délicieux', p.x, haut, '#7ee0a0', 34); } else crier(w, v ? 'Déjà goûté' : 'Fade.', p.x, haut, '#c9bdd8', 30);
+}
 const phase = e => Math.min(2, 3 - Math.ceil(e.pv / 3));
 
 // Un coup : d = force, c = cause, o = l'objet qui frappe
 function coup(w, e, d, c, o, repos = 40) {
   if (e.mort || (e.cd.get(o || c) || 0) > w.t) return; e.cd.set(o || c, w.t + repos); const p = e.b.position, haut = p.y - e.E.h * U / 2 - 12;
-  if (e.t === 'stylo') {
+  if (e.t === 'final') {
+    if (c === 'boum' && !e.vus.has('boum')) { e.vus.set('boum', 1); d = 1; } else if (c !== 'repas') { e.cd.set(o || c, w.t + 150); crier(w, 'Fais-le-moi avaler', p.x, haut, '#c9bdd8', 22); return; }
+  } else if (e.t === 'stylo') {
     const id = o ? o.s.dessin.join('|') : c, ph = phase(e);
     if (c !== PEURS[ph][0] && !(c === 'boum' && PEURS[ph][0] === 'feu')) { crier(w, 'Faux !', p.x, haut, '#ff5d6e'); ev.son('non'); return; }
     if (e.vus.has(id) && e.vus.get(id) !== ph) { crier(w, 'Déjà vu !', p.x, haut, '#ff5d6e'); ev.son('non'); return; }
@@ -33,10 +44,11 @@ function coup(w, e, d, c, o, repos = 40) {
     if (d < .3) { crier(w, 'Même pas mal', p.x, haut, '#c9bdd8', 22); return; }
   }
   e.pv -= d; e.mal = 12; ev.son('coup'); eclats(w, p.x, p.y, 10 + d * 4, [ENCRE, '#fffaf0', '#ff5d6e'], 4 + d);
-  crier(w, { choc:d > 2.5 ? 'PAF !' : 'Paf', feu:'Pschh', coupe:'Tchac', boum:'BOUM', eau:'Splash', froid:'Brrr', ami:'Croc', perce:'Tac', vent:'Fiou' }[c] || 'Aïe', p.x, haut, '#ffcc2e');
+  if (c !== 'repas') crier(w, { choc:d > 2.5 ? 'PAF !' : 'Paf', feu:'Pschh', coupe:'Tchac', boum:'BOUM', eau:'Splash', froid:'Brrr', ami:'Croc', perce:'Tac', vent:'Fiou' }[c] || 'Aïe', p.x, haut, '#ffcc2e');
   if (e.t === 'stylo' && e.pv > 0 && e.pv % 3 === 0) { e.etat = 'monte'; e.te = 0; w.secousse = 14; ev.son('casse'); }
   if (e.pv > 0.01) return;
   e.mort = 1; Composite.remove(w.eng.world, e.b); eclats(w, p.x, p.y, e.E.boss ? 120 : 34, [ENCRE, '#fffaf0', '#ffcc2e'], e.E.boss ? 13 : 7); w.secousse = e.E.boss ? 26 : 6; ev.son(e.E.boss ? 'boum' : 'vaincu'); ev.vaincu(w, e, c);
+  if (e.t === 'final') for (const [i, l] of [...'ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJ'].entries()) { const a = i / 36 * 6.283, v = 4 + Math.random() * 6; w.part.push({ x:p.x, y:p.y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 3, c:['#ffcc2e', '#fffaf0', '#ff8fb0'][i % 3], txt:l, r:26 + Math.random() * 26, t:120, g:.12 }); }
   if (e.t === 'tache' && (c === 'coupe' || c === 'perce')) for (const k of [-1, 1]) { const n = creerEnnemi(w, 'mini', p.x / U + k * .7, e.z); Body.setVelocity(n.b, { x:k * 4, y:-5 }); n.cd.set(o, w.t + 60); }
 }
 const viser = (w, e) => { // un repas détourne, sinon Braise
@@ -67,6 +79,16 @@ function majEnnemis(w) {
       else if (e.te > 120) { e.etat = ''; e.te = 0; }
       if (e.pv < E.pv / 2 && !e.renfort) { e.renfort = 1; crier(w, 'À moi !', p.x, p.y - 90, '#e8402f', 40); vague(w, e.z, ['rature', 'rature']); }
     }
+    else if (e.t === 'final') {
+      e.te++; e.gonfle = (e.gonfle || 0) * .95; e.roule = (e.roule || 0) + v.x * .02;
+      if (e.etat === '') { vx = c ? dir * E.v * (e.pv <= 2 ? 1.5 : 1) : 0; if (c && e.te > 170) { e.etat = 'aspire'; e.te = 0; ev.son('aspire'); } }
+      else if (e.etat === 'aspire') { // il ouvre grand la bouche : tout ce qui n'est pas trop loin y passe
+        e.dir = dir; for (const o of w.obj) if (o !== w.porte && !o.b.isStatic) { const q = o.b.position, d = dist(q, p); if (d < 10 * U && (q.x - p.x) * dir > 0) { const k = Body.getVelocity(o.b); Body.setVelocity(o.b, { x:lerp(k.x, (p.x - q.x) / d * 6, .16), y:lerp(k.y, (p.y - q.y) / d * 5, .1) }); } }
+        if (c && !c.r && Math.abs(dx) < 9 * U && !w.monture) { const k = Body.getVelocity(h); Body.setVelocity(h, { x:k.x - dir * .16, y:k.y }); }
+        if (w.t % 2 === 0) { const r = 3 + Math.random() * 5, y = (Math.random() - .5) * 3.4; w.part.push({ x:p.x + dir * r * U, y:p.y + y * U, vx:-dir * r * 1.9, vy:-y * 1.7, c:'#fffaf0', r:3, t:20, g:0 }); }
+        if (e.te > 130) { e.etat = ''; e.te = 0; } }
+      else if (e.te > 55) { e.etat = ''; e.te = 60; ev.son('rot'); }
+    }
     else if (e.t === 'stylo') {
       e.te++; const bas = (e.z.y - E.h / 2 + .35) * U, hautY = (e.z.y - 6.6) * U; let x = p.x, y = p.y;
       if (e.etat === '' || e.etat === 'monte') { if (c) x += clamp(dx * .04, -E.v, E.v); y = lerp(y, hautY + Math.sin(e.ne * .05) * 14, .06); if (e.etat === 'monte') { if (e.te > 60) { e.etat = ''; e.te = 0; } } else if (c) { if (e.te % 62 === 40) { tirer(w, x, y + E.h * U * .45, clamp(dx * .012, -2.4, 2.4), 4, { d:1, txt:'×', r:58, c:'#e8402f' }); ev.son('tir'); } if (e.te > 230) { e.etat = 'vise'; e.te = 0; crier(w, '!', x, y - 100, '#e8402f', 60); } } }
@@ -79,7 +101,7 @@ function majEnnemis(w) {
     if (c && c.r && Math.abs(dx) < (E.w * U + c.r.w) / 2 + 14) { e.mange = (e.mange || 0) + 1; if (e.mange > 130 && w.obj.includes(c.r)) { oter(w, c.r); crier(w, 'Miam', p.x, p.y - 40); e.mange = 0; } }
     // les objets frappent
     for (const o of [...w.obj]) {
-      if (o === w.porte || !boites(gonfle(o.b.bounds, 7), b.bounds)) continue; const vit = Math.max(o.v0 || 0, o.v1 || 0);
+      if (o === w.porte || !boites(gonfle(o.b.bounds, 7), b.bounds)) continue; if (e.t === 'final') { if (o !== w.monture && o.ne > 8) avaler(w, e, o); if (e.mort) break; continue; } const vit = Math.max(o.v0 || 0, o.v1 || 0);
       if (vit > 3 && o.choc > .7 && !o.b.isStatic && o.ne > 2) coup(w, e, Math.min(6, o.choc * vit / 17), 'choc', o, 34);
       if (e.mort) break;
       if (o.P('explose')) { o.meche = Math.min(o.meche, 14); continue; }
@@ -147,6 +169,11 @@ function peindreEnnemi(k, e, t) { // centré en (0,0)
     k.rotate(Math.sin(t * .12) * .04); k.strokeStyle = ENCRE; k.lineWidth = 4; k.fillStyle = mal ? '#ff6a7a' : '#ff9fc0'; k.beginPath(); k.roundRect(-W * .5, -Hh * .48, W * .62, Hh * .96, 14); k.fill(); k.stroke(); k.fillStyle = '#c9cfdd'; k.beginPath(); k.roundRect(W * .08, -Hh * .5, W * .2, Hh, 3); k.fill(); k.stroke(); k.lineWidth = 2; k.beginPath(); for (const q of [.14, .21]) { k.moveTo(W * q, -Hh * .45); k.lineTo(W * q, Hh * .45); } k.stroke(); k.lineWidth = 4; k.fillStyle = '#ffcc2e'; k.beginPath(); k.roundRect(W * .28, -Hh * .42, W * .22, Hh * .84, 4); k.fill(); k.stroke(); yeux(k, -W * .2, -5, 8, e.dir, mal); k.beginPath(); k.lineWidth = 3; k.moveTo(-W * .3, Hh * .24); k.lineTo(-W * .1, Hh * .2); k.stroke();
   } else if (e.t === 'point') {
     const g2 = Math.max(0, 12 - (e.ne % 115)) / 12; k.scale(1 + g2 * .15, 1 - g2 * .12); k.fillStyle = mal ? '#ffcc2e' : '#e8402f'; k.strokeStyle = ENCRE; k.lineWidth = 4; k.beginPath(); k.moveTo(-17, -Hh * .5); k.quadraticCurveTo(0, -Hh * .58, 17, -Hh * .5); k.lineTo(10, Hh * .2); k.quadraticCurveTo(0, Hh * .26, -10, Hh * .2); k.closePath(); k.fill(); k.stroke(); k.beginPath(); k.arc(0, Hh * .4, 9.5, 0, 7); k.fill(); k.stroke(); yeux(k, 0, -Hh * .24, 6.5, e.dir, mal);
+  } else if (e.t === 'final') { // une grosse bille d'encre, avec beaucoup de dents
+    const go = 1 + (e.gonfle || 0) * .28 * Math.abs(Math.sin(t * .3)) + .1 * (1 - (e.pv ?? 5) / 5), R = W * .5, ou = e.etat === 'aspire' ? 1 : e.etat === 'digere' ? .06 : .32 + Math.sin(t * .1) * .1; k.scale(go, go); k.save(); k.rotate(e.roule || 0);
+    k.fillStyle = mal ? '#7a1f2e' : '#17101f'; k.strokeStyle = '#fffaf0'; k.lineWidth = 5; k.beginPath(); for (let i = 0; i <= 26; i++) { const a = i / 26 * 6.2832, q = 1 + Math.sin(a * 6 + t * .05) * .018; k[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R * q, Math.sin(a) * R * q); } k.closePath(); k.stroke(); k.fill(); k.globalAlpha *= .4; k.fillStyle = '#6a5a8c'; k.beginPath(); k.ellipse(-R * .42, -R * .52, R * .2, R * .11, -.6, 0, 7); k.fill(); k.restore();
+    const x = e.dir * R * .22, by = R * .34, bh = R * (.1 + .4 * ou), bl = R * .58; k.fillStyle = '#e8402f'; k.strokeStyle = ENCRE; k.lineWidth = 3; k.beginPath(); k.ellipse(x, by, bl, bh, 0, 0, 7); k.fill(); k.stroke(); if (ou > .2) { k.save(); k.beginPath(); k.ellipse(x, by, bl, bh, 0, 0, 7); k.clip(); k.fillStyle = '#fffaf0'; for (let i = -3; i < 4; i++) { const q = x + i * bl * .3; k.beginPath(); k.moveTo(q - bl * .15, by - bh - 2); k.lineTo(q + bl * .15, by - bh - 2); k.lineTo(q, by - bh * .35); k.fill(); k.beginPath(); k.moveTo(q - bl * .15, by + bh + 2); k.lineTo(q + bl * .15, by + bh + 2); k.lineTo(q, by + bh * .4); k.fill(); } k.restore(); }
+    yeux(k, x, -R * .34, R * .23, e.dir, mal || e.etat === 'digere');
   } else if (e.t === 'stylo') {
     const c = mal ? '#ff8a9a' : '#d8261c'; k.strokeStyle = ENCRE; k.lineWidth = 4; k.fillStyle = '#fffaf0'; k.beginPath(); k.moveTo(-17, Hh * .26); k.lineTo(17, Hh * .26); k.lineTo(3, Hh * .5); k.lineTo(-3, Hh * .5); k.closePath(); k.fill(); k.stroke(); k.fillStyle = c; k.beginPath(); k.moveTo(-6, Hh * .43); k.lineTo(6, Hh * .43); k.lineTo(2, Hh * .52); k.lineTo(-2, Hh * .52); k.closePath(); k.fill(); k.beginPath(); k.roundRect(-20, -Hh * .5, 40, Hh * .78, [14, 14, 3, 3]); k.fill(); k.stroke(); k.fillStyle = '#8f120b'; k.fillRect(-18, Hh * .12, 36, 9); k.fillStyle = '#c9cfdd'; k.beginPath(); k.roundRect(20, -Hh * .42, 8, Hh * .34, 4); k.fill(); k.stroke(); k.fillStyle = '#ffffff55'; k.fillRect(-14, -Hh * .42, 5, Hh * .5); yeux(k, 0, -Hh * .2, 9, e.dir, mal || e.etat === 'plante'); k.strokeStyle = ENCRE; k.lineWidth = 3; k.beginPath(); k.moveTo(-9, -Hh * .04); k.lineTo(9, -Hh * .07); k.stroke();
   }
@@ -157,5 +184,5 @@ function dessEnnemis(w) {
   for (const q of w.proj) { if (q.rond) { g.fillStyle = q.c; g.strokeStyle = ENCRE; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, q.rond, 0, 7); g.fill(); g.stroke(); } else { g.save(); g.translate(q.x, q.y); if (q.txt === '×') g.rotate(w.t * .15); g.font = `400 ${q.r}px "Abril Fatface",Georgia,serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = '#fffaf0'; g.lineWidth = 7; g.strokeText(q.txt, 0, q.r * .32); g.fillStyle = q.c; g.fillText(q.txt, 0, q.r * .32); g.restore(); } }
 }
 function barreBoss(w) { // en coordonnées d'écran
-  const e = w.enn.find(k => k.E.boss && !k.mort); if (!e || Math.abs(w.h.position.x - e.b.position.x) > 16 * U) return; const large = L >= 900, l = large ? Math.min(420, L - 760) : Math.min(420, L - 48), x = large ? 470 : (L - l) / 2, y = large ? 26 : H < 520 ? 74 : 190; g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = ENCRE; arrondi(x - 5, y - 5, l + 10, 24, 8); g.fill(); g.fillStyle = '#e8402f'; arrondi(x, y, Math.max(6, l * e.pv / e.E.pv), 14, 5); g.fill(); g.font = '400 20px "Abril Fatface",Georgia,serif'; g.textAlign = 'center'; g.lineJoin = 'round'; const t = e.t === 'stylo' ? `${e.E.nom} craint ${PEURS[phase(e)][1]}` : e.E.nom; if (e.t === 'stylo') { g.strokeStyle = ENCRE; g.fillStyle = '#fffaf0'; g.lineWidth = 6; for (const k of [1, 2]) g.fillRect(x + l * k / 3 - 1.5, y, 3, 14); } g.strokeStyle = '#fffaf0'; g.lineWidth = 6; g.strokeText(t, x + l / 2, y + 42); g.fillStyle = ENCRE; g.fillText(t, x + l / 2, y + 42);
+  const e = w.enn.find(k => k.E.boss && !k.mort); if (!e || Math.abs(w.h.position.x - e.b.position.x) > 16 * U) return; const large = L >= 900, l = large ? Math.min(420, L - 760) : Math.min(420, L - 48), x = large ? 470 : (L - l) / 2, y = large ? 26 : H < 520 ? 74 : 190; g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = ENCRE; arrondi(x - 5, y - 5, l + 10, 24, 8); g.fill(); g.fillStyle = '#e8402f'; arrondi(x, y, Math.max(6, l * e.pv / e.E.pv), 14, 5); g.fill(); g.font = '400 20px "Abril Fatface",Georgia,serif'; g.textAlign = 'center'; g.lineJoin = 'round'; const t = e.t === 'final' ? (e.etat === 'aspire' ? 'Il aspire ! Mets-lui un mauvais plat sous le nez.' : 'Le Point final avale tout') : e.t === 'stylo' ? `${e.E.nom} craint ${PEURS[phase(e)][1]}` : e.E.nom; if (e.t === 'stylo') { g.strokeStyle = ENCRE; g.fillStyle = '#fffaf0'; g.lineWidth = 6; for (const k of [1, 2]) g.fillRect(x + l * k / 3 - 1.5, y, 3, 14); } g.strokeStyle = '#fffaf0'; g.lineWidth = 6; g.strokeText(t, x + l / 2, y + 42); g.fillStyle = ENCRE; g.fillText(t, x + l / 2, y + 42);
 }

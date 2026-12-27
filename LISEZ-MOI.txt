@@ -18,4 +18,6 @@ et les personnages répondent avec des phrases prévues à l'avance.
 Pour une mise à jour : renvoie simplement les nouveaux fichiers sur GitHub, ils remplacent les anciens.
 
 Les images 3D (titre, flamme, figurine, icône, couverture) et la bande-annonce viennent des scènes Blender de Noah.
+Nouveautés : le chaudron et ses 491 trouvailles (melanges.js, chaudron.js), les mots magiques de la page blanche (magie.js),
+huit pages de jeux de mots avec un troisième boss, et les cartes postales.
 La bande-annonce est le seul élément qui a besoin du réseau.

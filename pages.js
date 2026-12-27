@@ -85,7 +85,24 @@ const PAGES = [
   { titre:'Rafales', pal:'maree', vent:true, par:2, texte:'Le vent souffle par à-coups, et toujours dans le mauvais sens.', indice:'Avance pendant les accalmies. Derrière un objet lourd, le vent ne t’atteint pas. Les choses légères, elles, s’envolent.', m:[['sol',9],['gouffre',5],['sol',20],['mur',3],['sol',8]] },
   { titre:'Sens dessus dessous', pal:'jardin', envers:true, par:3, texte:'Quelqu’un a tenu la page à l’envers. Rien d’autre n’a changé, promis.', indice:'Le bas est en haut. Tout marche comme d’habitude, c’est ta tête qu’il faut retourner.', m:[['sol',8],['gouffre',6],['sol',7],['ronces'],['sol',7],['mur',4],['sol',8]] },
   { titre:'La fonderie', pal:'lave', par:3, texte:'D’abord le feu, ensuite l’eau. Entre les deux, du monde.', indice:'La lave t’accueille, l’eau non. Tes objets, c’est l’inverse.', m:[['sol',7],['lave',9],['sol',7],['combat',['rature','gomme']],['sol',7],['eau',9],['sol',7]] },
-  { titre:'Le Stylo rouge', pal:'cahier', par:3, texte:'Il a barré tes solutions, volé tes facilités et raturé le monde. Il déteste les répétitions.', indice:'Regarde ce qu’il craint, en haut. Une chose différente à chaque fois. Le mieux, c’est quand il est planté dans le sol.', m:[['sol',10],['combat',['stylo']],['sol',9]] }
+  { titre:'Le Stylo rouge', pal:'cahier', par:3, texte:'Il a barré tes solutions, volé tes facilités et raturé le monde. Il déteste les répétitions.', indice:'Regarde ce qu’il craint, en haut. Une chose différente à chaque fois. Le mieux, c’est quand il est planté dans le sol.', m:[['sol',10],['combat',['stylo']],['sol',9]] },
+  // Chapitre 6 : les jeux de mots. C'est l'orthographe qui fait la règle.
+  { titre:'Ça rime', pal:'soir', par:3, texte:'Le poète du village a été clair : tout doit finir pareil, sinon il pleure.', indice:'Pont, ballon, avion, lion, savon… Et une bête qui vole et crache du feu.', regle:{ txt:'Chaque mot doit finir par le son « on ».', rime:'on' },
+    m:[['sol',7],['gouffre',7],['sol',7],['ronces'],['sol',7],['mur',5],['sol',7]] },
+  { titre:'Boule de neige', pal:'maree', par:3, texte:'Ça commence petit. Ça ne le reste pas.', indice:'Commence par le mot le plus court possible. Un pont fait 4 lettres, une hache 5, une échelle 7.', regle:{ txt:'Chaque mot doit être plus long que le précédent.', monte:true },
+    m:[['sol',7],['gouffre',6],['sol',7],['ronces'],['sol',7],['mur',5],['sol',7]] },
+  { titre:'Une seule voyelle', pal:'jardin', par:3, texte:'Les autres voyelles sont parties en vacances. Ensemble, évidemment.', indice:'Pont n’a que des O, canard n’a que des A, épée n’a que des E. L’Y compte aussi.', regle:{ txt:'Une seule voyelle par mot. Elle peut se répéter.', voyelle:true },
+    m:[['sol',7],['gouffre',6],['sol',7],['ronces'],['sol',7],['eau',9],['sol',7]] },
+  { titre:'Jamais deux fois', pal:'aube', par:3, texte:'L’imprimeur n’a qu’un exemplaire de chaque lettre. Il y tient.', indice:'Corde, avion, barque, glaçon, pioche : que des lettres différentes.', regle:{ txt:'Dans un mot, aucune lettre ne revient deux fois.', unique:true },
+    m:[['sol',7],['mur',4],['sol',7],['eau',9],['sol',7],['roc'],['sol',7]] },
+  { titre:'La boîte à mots', pal:'cahier', par:3, texte:'Il ne reste que cinq mots au fond de la boîte. Il va falloir faire avec.', indice:'Un seul nage. Deux sont assez lourds pour la dalle, mais le géant attend l’un des deux.', regle:{ txt:'', boite:['canard', 'enclume', 'piano', 'banane', 'clown'] },
+    m:[['sol',7],['eau',9],['sol',7],['plaque',8],['sol',7],['bete','geant','musique','On m’avait promis un concert.'],['sol',7]] },
+  { titre:'Encre à usage unique', pal:'nuit', par:2, texte:'Chaque lettre écrite disparaît de l’alphabet. Pour toute la page.', indice:'Des mots courts, et pas de lettre en commun. Pont, puis hache, par exemple.', regle:{ txt:'Les lettres utilisées disparaissent.', encre:true },
+    m:[['sol',7],['gouffre',6],['sol',7],['ronces'],['sol',8]] },
+  { titre:'Dans le mille', pal:'jardin', par:2, texte:'Ces portes ne s’ouvrent qu’à ceux qui savent viser.', indice:'Prends un objet léger avec E, puis E encore pour le lancer. Si c’est haut, lance en plein saut.',
+    m:[['sol',7],['cible',2],['sol',4],['gouffre',6],['sol',5],['cible',4],['sol',7]] },
+  { titre:'Le Point final', pal:'nuit', par:4, texte:'Il termine toutes les phrases, et il a faim. Très faim.', indice:'Il avale tout, alors choisis bien son repas : explosif, coupant, brûlant, glacé ou très lourd. Les gâteaux le soignent.', regle:{ txt:'Il avale tout. Jamais deux fois le même plat.' },
+    m:[['sol',10],['combat',['final']],['sol',9]] }
 ];
 // La page du jour : la même pour tout le monde, tirée de la date.
 const BAC = (al, e, k = 1) => [() => ['gouffre',e(5,7 + Math.round(k * 1.5))], () => ['mur',e(3,5 + Math.round(k))], () => ['eau',e(7,11 + Math.round(k))], () => ['ronces'], () => ['plaque',e(6,10 + Math.round(k * 2))], () => ['pluie',e(11,15 + Math.round(k))],
@@ -111,7 +128,7 @@ function pageDuJour(d) {
 // Une page écrite par Claude : on ne garde que ce que le moteur sait construire.
 function validerPage(o) {
   if (!o || !Array.isArray(o.m)) return null;
-  const lim = { gouffre:[4,9], mur:[2,6], eau:[6,13], pluie:[8,18], plaque:[4,14], noyee:[6,10], lave:[6,14] }, m = [['sol',7]];
+  const lim = { gouffre:[4,9], mur:[2,6], eau:[6,13], pluie:[8,18], plaque:[4,14], noyee:[6,10], lave:[6,14], cible:[2,4] }, m = [['sol',7]];
   for (const x of o.m.slice(0, 7)) {
     if (!Array.isArray(x)) continue;
     const [t, a, b, c] = x;
@@ -130,6 +147,7 @@ function validerPage(o) {
     texte:String(o.texte || '').slice(0, 180), indice:String(o.indice || 'Un obstacle, un mot.').slice(0, 180), m };
 }
 
+const lettresDe = t => t.replace(/[^a-z]/g, '');
 // Pourquoi ce mot est refusé ici, ou null.
 function refus(s, w) {
   const r = w.page.regle; if (!r) return null;
@@ -141,6 +159,12 @@ function refus(s, w) {
   if (r.seul && !s.tags.includes(r.seul)) return 'Ça ne respire pas, ça.';
   if (r.poids) { const p = corps(s, 0, 0).poids; if (p > r.poids) return `Trop lourd : ça pèse ${nbr(p)}, et la limite est ${r.poids}.`; }
   if (r.chaine && w.mots.length) { const d = w.mots.at(-1).at(-1); if (s.cle[0] !== d) return `Il faut un mot en ${d.toUpperCase()}.`; }
+  if (r.rime && !/(on|om|ont|ond|onc|ong|omb)$/.test(s.cle.replace(/s$/, ''))) return 'Ça ne rime pas en « on ».';
+  if (r.monte && w.mots.length && lettresDe(s.cle).length <= lettresDe(w.mots.at(-1)).length) return `Trop court : il faut plus de ${lettresDe(w.mots.at(-1)).length} lettres.`;
+  if (r.voyelle && new Set(s.cle.match(/[aeiouy]/g)).size > 1) return `Trop de voyelles : ${[...new Set(s.cle.match(/[aeiouy]/g))].join(', ').toUpperCase()}.`;
+  if (r.unique) { const l = lettresDe(s.cle), d = [...l].find((c, i) => l.indexOf(c) !== i); if (d) return `Il y a plusieurs ${d.toUpperCase()} dans ce mot.`; }
+  if (r.boite) { const n = r.boite.find(b => noms.includes(b)); if (!n) return 'Ce mot n’est pas dans la boîte.'; if (w.mots.includes(n)) return 'Celui-là, tu l’as déjà sorti de la boîte.'; }
+  if (r.encre) { const u = new Set(w.mots.map(lettresDe).join('')), l = [...new Set(lettresDe(s.cle))].filter(c => u.has(c)); if (l.length) return `Plus d’encre pour : ${l.join(', ').toUpperCase()}.`; }
   if (w.page.voles && noms.some(n => w.page.voles.some(v => n === v || n.split(' ').includes(v)))) return 'Ce mot-là, le Silence te l’a volé.';
   return null;
 }
@@ -153,12 +177,14 @@ const SUCCES = {
   lave:['Bain moussant','Se rappeler qu’on est une flamme'], premier:['Correction','Vaincre une première rature'], division:['Mauvaise idée','Couper une tache en deux'], bestiaire:['Relecture complète','Vaincre chaque sorte de rature'], stylo:['Vingt sur vingt','Battre le Stylo rouge'], arene:['Dernier mot debout','Tenir cinq vagues dans l’arène'],
   portail:['Raccourci','Passer par un portail'], parole:['Beau parleur','Toucher quelqu’un rien qu’en lui parlant'], fin:['Soit','Donner au Silence son premier mot'],
   boutsardine:['Bien conservé','Un secret, au fond de la boîte'],
+  point:['Fin de phrase','Faire éclater le Point final'], mille:['Œil de lynx','Toucher une cible en plein vol'],
+  chaudron:['Apprenti','Réussir dix mélanges au chaudron'], alchimie:['Grand alchimiste','Trouver tout ce que cache le chaudron'], magie:['Formule','Prononcer un premier mot magique'], grimoire:['Grimoire complet','Connaître tous les mots magiques'],
   neuf:['Néologue','Faire inventer dix mots à Claude'], lexique:['Lexicographe','Cinquante mots dans la collection'], boss:['Le dernier mot','Battre le Voleur de mots']
 };
 
 PAGES.forEach((q, i) => { if (i < 20) q.lettre = { i, c:PHRASE[i] }; if (i >= 20 && i < 27) q.regle = { txt:'Trois envies cachées à deviner. Un cœur chacune.' }; });
 // Les temps à battre, en soixantièmes de seconde : or, argent, bronze.
-const longueur = p => p.m.reduce((a, [t, n]) => a + (t === 'mur' ? 0 : typeof n === 'number' ? n + (t === 'plaque' ? 0 : t === 'noyee' ? 6.9 : 0) : { ronces:4.4, roc:3.8, cle:16.5, combat:15.9 }[t] || 7), 0);
+const longueur = p => p.m.reduce((a, [t, n]) => a + (t === 'mur' ? 0 : typeof n === 'number' && t !== 'cible' ? n + (t === 'plaque' ? 0 : t === 'noyee' ? 6.9 : 0) : { ronces:4.4, roc:3.8, cle:16.5, combat:15.9, cible:11.9 }[t] || 7), 0);
 const cibles = p => { if (p.libre || p.infini || p.m.some(k => k[0] === 'perso')) return null; const o = longueur(p) * U / 3.5 * 1.2 / (p.vent ? .6 : 1) + p.par * 80 + 50 + p.m.reduce((a, k) => a + (k[0] === 'combat' ? k[1].reduce((b, t) => b + (ENN[t].boss ? 1500 : 240), 0) : 0), 0); return [o, o * 1.6, o * 2.6]; };
 const medaille = (p, t) => { const c = cibles(p); return !c || !t ? -1 : t <= c[0] ? 0 : t <= c[1] ? 1 : t <= c[2] ? 2 : -1; };
 

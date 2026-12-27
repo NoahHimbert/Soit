@@ -105,7 +105,7 @@ function corps(s, x, y, a = 0) {
 function monde(page) {
   const eng = Engine.create({ positionIterations:12, velocityIterations:10 });
   eng.gravity.y = page.gravite || 1;
-  const w = { page, eng, pal:PALETTES[page.pal], obj:[], sols:[], eaux:[], pluies:[], plaques:[], portes:[], ronces:[], rocs:[], betes:[], cles:[], retours:[], plafs:[], lampe:null, feux:[], part:[], t:0, morts:0, mots:[], cam:{ x:0, y:0 }, secousse:0, chaleur:1, silence:null, tint:0, jeu:'libre', enn:[], proj:[], arenes:[], laves:[], g0:.278 * (page.gravite || 1), souffle:0 };
+  const w = { page, eng, pal:PALETTES[page.pal], mires:[], obj:[], sols:[], eaux:[], pluies:[], plaques:[], portes:[], ronces:[], rocs:[], betes:[], cles:[], retours:[], plafs:[], lampe:null, feux:[], part:[], t:0, morts:0, mots:[], cam:{ x:0, y:0 }, secousse:0, chaleur:1, silence:null, tint:0, jeu:'libre', enn:[], proj:[], arenes:[], laves:[], g0:.278 * (page.gravite || 1), souffle:0 };
   let x = 0, y = 0;
   const bloc = (x0, y0, x1, y1, o = {}) => { const b = Bodies.rectangle((x0 + x1) / 2 * U, (y0 + y1) / 2 * U, (x1 - x0) * U, (y1 - y0) * U, { isStatic:true, friction:.8, collisionFilter:{ group:0, category:TERRE, mask:LIBRE | PASSE | CHAIR } }); Composite.add(eng.world, b); return Object.assign(b, o); };
   const sol = n => { const d = w.sols.at(-1); if (d && d.x1 === x && d.y === y) d.x1 += n; else w.sols.push({ x0:x, x1:x + n, y }); x += n; };
@@ -126,6 +126,8 @@ function monde(page) {
     else if (t === 'bete') { sol(2); w.betes.push({ qui:a, veut:b.split(' '), dit:c, x0:x, x1:x + (a === 'chat' ? 4.6 : 3.8), y, h:a === 'chat' ? 3 : 4.6, part:0 }); const B = w.betes.at(-1); plafond(x, B.x1, y - B.h - .1); sol(B.x1 - x); sol(1); }
     else if (t === 'lave') { w.laves.push({ x0:x, x1:x + a, y:y + .5, fond:y + 2.6 }); const y1 = y; y += 2.6; sol(a); w.sols.at(-1).noye = 1; y = y1; }
     else if (t === 'combat') { const la = page.arene ? 20 : 13, z = { x0:x + 1.2, x1:x + la - .8, y }; w.arenes.push(z); sol(la); sol(1); w.portes.push({ x0:x, x1:x + .9, y0:y - 3.6, y, o:0, arene:z }); plafond(x - .8, x + 1.7, y - 3.6); sol(.9); sol(1); vague(w, z, a); }
+    else if (t === 'cible') { // une cible à toucher avec un objet lancé, sous un plafond : rien ne sert de lâcher quelque chose au-dessus
+      const ht = a || 2; sol(7); const c = { x:x, y:y - ht - .4, r:.95 }; w.mires.push(c); plafond(x - 2.6, x + 4.6, y - ht - 2); sol(3); w.portes.push({ x0:x, x1:x + .9, y0:y - ht - 2, y, o:0, mire:c }); sol(.9); sol(1); }
     else if (t === 'perso') { sol(2); const d = typeof a === 'string' ? HISTOIRES[a] : a; w.betes.push({ qui:'perso', perso:d, veut:[], dit:d.dit, bulle:d.dit, touche:[], rate:0, x0:x, x1:x + 4, y, h:4.7, part:0, conf:0, emo:d.emo || 'triste', hist:[] }); plafond(x, x + 4, y - 4.8); sol(4); sol(1); }
     if (t !== 'sol' && t !== 'mur') w.retours.at(-1).fin = x0;
   }
@@ -346,7 +348,7 @@ function bouger(w) {
   }
   Body.setVelocity(h, { x:vx, y:Math.min(vy, 13) });
   if ((Math.abs(vx) > 1.4 || Math.abs(vy) > 3) && w.t % 5 === 0 && TENUE.t !== 'rien') {
-    const tx = { etincelles:[['✦', '#ffcc2e'], ['✦', '#fffaf0']], virgules:[[',', w.pal.sol], [';', w.pal.sol]], bulles:[['o', '#ffffff']], alphabet:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(k => [k, '#fffaf0']), coeurs:[['♥', '#ff5d6e']], etoiles:[['★', '#ffcc2e'], ['★', '#ff8fb0']] }[TENUE.t], [txt, c] = tx[Math.floor(Math.random() * tx.length)];
+    const tx = { etincelles:[['✦', '#ffcc2e'], ['✦', '#fffaf0']], virgules:[[',', w.pal.sol], [';', w.pal.sol]], bulles:[['o', '#ffffff']], alphabet:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(k => [k, '#fffaf0']), coeurs:[['♥', '#ff5d6e']], etoiles:[['★', '#ffcc2e'], ['★', '#ff8fb0']], notes:[['♪', '#fffaf0'], ['♫', '#ffcc2e']], flocons:[['*', '#fffaf0'], ['*', '#b5ecf7']] }[TENUE.t], [txt, c] = tx[Math.floor(Math.random() * tx.length)];
     w.part.push({ x:h.position.x - Math.sign(vx) * 10, y:h.position.y + Math.random() * 14 - 4, vx:-vx * .12 + Math.random() - .5, vy:-.7, c, txt, r:18, t:46, g:.012 });
   }
   if (Math.abs(vx) > .5 && sol) w.marche += Math.abs(vx) * .07;
@@ -419,11 +421,13 @@ function pouvoirs(w) {
     }
   }
   for (const r of w.ronces) if (r.feu && !r.casse) { r.feu--; if (w.t % 2 === 0) eclats(w, lerp(r.x0, r.x1, Math.random()) * U, lerp(r.y0, r.y, Math.random()) * U, 1, ['#ff6a2b', '#ffcc2e'], 2, -.1); if (r.feu <= 0) { r.casse = true; Composite.remove(w.eng.world, r.b); } }
+  // les cibles : il faut les toucher en plein vol, pas y glisser une chose à la main
+  for (const c of w.mires) { if (c.bat) c.bat *= .93; if (!c.ok) for (const o of w.obj) if (o !== w.porte && o !== w.monture && !o.b.isStatic && Math.abs(Body.getVelocity(o.b).x) > 2.6 && boites(o.b.bounds, { min:{ x:(c.x - .5) * U, y:(c.y - c.r) * U }, max:{ x:(c.x + .5) * U, y:(c.y + c.r) * U } })) { c.ok = 1; c.bat = 1; const v = Body.getVelocity(o.b); Body.setVelocity(o.b, { x:-v.x * .3, y:-2 }); ev.son('mille'); ev.succ('mille'); eclats(w, c.x * U, c.y * U, 26, ['#e8402f', '#fffaf0', '#ffcc2e'], 7); crier(w, 'Dans le mille !', c.x * U, (c.y - 1.3) * U, '#ffcc2e'); break; } }
   // dalles, portes, clés
   for (const p of w.plaques) { p.poids = 0; const z = { min:{ x:p.x0 * U, y:(p.y - .4) * U }, max:{ x:p.x1 * U, y:p.y * U + 4 } }; for (const o of w.obj) if (o !== w.porte && !o.tir && (boites(z, o.b.bounds) || (!o.b.isStatic && Body.getSpeed(o.b) < .8 && o.b.position.x > p.x0 * U && o.b.position.x < p.x1 * U && o.b.position.y < p.y * U && w.obj.some(k => k !== o && boites(gonfle(k.b.bounds, 4), o.b.bounds))))) p.poids += o.poids + (o === w.monture ? .4 : 0); if (boites(z, h.bounds)) p.poids += .4; const ok = p.poids >= p.besoin; if (ok && !p.ok) ev.son('dalle'); p.ok = ok; p.vu = lerp(p.vu || 0, clamp(p.poids / p.besoin, 0, 1), .12); }
   for (const p of w.portes) {
     if (p.serrure && !p.ouverte) for (const k of w.cles) if (!k.prise && boites(k.b.bounds, zone(p, 1.3))) { p.ouverte = true; k.prise = true; Composite.remove(w.eng.world, k.b); if (w.porte === k) w.porte = null; ev.son('cle'); eclats(w, p.x0 * U, (p.y - 1.6) * U, 16, ['#ffcc2e']); }
-    const o = p.ouverte || (p.plaque && p.plaque.ok) ? 1 : 0; if (o !== p.o) { p.o += clamp(o - p.o, -.03, .03); Body.setPosition(p.b, { x:(p.x0 + p.x1) / 2 * U, y:((p.y0 + p.y) / 2 - p.o * 3.5) * U }); }
+    const o = p.ouverte || (p.plaque && p.plaque.ok) || (p.mire && p.mire.ok) ? 1 : 0; if (o !== p.o) { p.o += clamp(o - p.o, -.03, .03); Body.setPosition(p.b, { x:(p.x0 + p.x1) / 2 * U, y:((p.y0 + p.y) / 2 - p.o * (p.y - p.y0 - .1)) * U }); }
   }
   for (const k of w.cles) if (!k.prise && k.b.position.y > 26 * U) { Body.setPosition(k.b, { x:k.x * U, y:k.y * U }); Body.setVelocity(k.b, { x:0, y:0 }); }
   for (const b of w.betes) { if (b.ok) b.part = Math.min(1, b.part + .012); if (b.tb && --b.tb === 0) b.bulle = null; }
@@ -493,7 +497,7 @@ function pas(w) { // un soixantième de seconde
   else if (w.jeu === 'mort') { Body.setVelocity(w.h, { x:0, y:0 }); if (--w.tm <= 0) renaitre(w); }
   else { w.lampe.on = Math.min(1, w.lampe.on + .02); w.tint = Math.min(1, w.tint + .012); const v = Body.getVelocity(w.h); Body.setVelocity(w.h, { x:v.x * .8, y:v.y }); if (w.monture) { const m = Body.getVelocity(w.monture.b); Body.setVelocity(w.monture.b, { x:m.x * .8, y:m.y }); } }
   Engine.update(w.eng, 1000 / 60);
-  pouvoirs(w);
+  pouvoirs(w); majMagie(w);
   for (let i = w.part.length; i--;) { const p = w.part[i]; p.vy += p.g; p.x += p.vx; p.y += p.vy; if (--p.t <= 0) w.part.splice(i, 1); }
   if (w.secousse) w.secousse--; if (w.flash && --w.flash.t <= 0) w.flash = null; w.ecrase *= .85;
 }
@@ -619,7 +623,7 @@ function dessiner(w, fant) {
   if (w.page.vitrine) E = Math.min(H * w.fSol / (8.6 * U), L / ((L > H ? 21 : 13.3) * U));
   const p = w.pal, f = w.page.vitrine ? w.fSol : H < 520 ? .5 : L < 700 && H > L ? .56 : .64; w.cam.f = f; g.imageSmoothingQuality = 'high';
   if (!w.cam.pret) { w.cam.pret = 1; }
-  fond(w); if (!p.lignes && !p.etoiles) oiseaux(w); versEcran(w);
+  fond(w); if (!p.lignes && !p.etoiles) oiseaux(w); dessMagie(w); versEcran(w);
   const vx0 = w.cam.x - L / E / 2, vx1 = w.cam.x + L / E / 2, vy0 = w.cam.y - H * f / E, vy1 = w.cam.y + H * (1 - f) / E;
   if (w.lettres) dessLettres(w);
   // lampe
@@ -633,7 +637,8 @@ function dessiner(w, fant) {
   for (const e of w.eaux) { g.globalAlpha = .84; g.fillStyle = p.eau; g.fillRect(e.x0 * U, e.y * U + 4, (e.x1 - e.x0) * U, (e.fond - e.y) * U); g.globalAlpha = 1; } // l'eau du fond, derrière les objets
   for (const b of w.betes) b.perso ? dessPerso(w, b) : bete(w, b);
   for (const r of w.rocs) if (!r.casse) { const a = r.x0 * U, y = r.y0 * U, l = (r.x1 - r.x0) * U, h = (r.y - r.y0) * U; g.fillStyle = p.mi; g.fillRect(a, y, l, h); g.save(); g.beginPath(); g.rect(a, y, l, h); g.clip(); g.globalAlpha = .25; g.fillStyle = motifTrame(g); g.fillRect(a + l * .55, y, l, h); g.restore(); g.strokeStyle = ENCRE; g.lineWidth = 3; g.strokeRect(a, y, l, h); g.lineWidth = 4; g.lineJoin = 'miter'; g.beginPath(); for (const k of [[.5,0,.35,.16,.62,.3,.4,.46,.66,.62,.45,.8,.55,1],[.62,.3,.95,.38],[.4,.46,.05,.54],[.66,.62,1,.72],[.35,.16,.04,.2]]) for (let i = 0; i < k.length; i += 2) g[i ? 'lineTo' : 'moveTo'](a + k[i] * l, y + k[i + 1] * h); g.stroke(); }
-  for (const q of w.portes) { const a = q.x0 * U, y = (q.y0 - q.o * 3.5) * U, l = (q.x1 - q.x0) * U, h = (q.y - q.y0) * U; g.save(); g.beginPath(); g.rect(a - 6, q.y0 * U, l + 12, h); g.clip(); g.fillStyle = p.herbe; g.fillRect(a, y, l, h); g.strokeStyle = ENCRE; g.lineWidth = 3; g.strokeRect(a + 1.5, y, l - 3, h); g.beginPath(); for (let i = 1; i < 5; i++) { g.moveTo(a, y + h * i / 5); g.lineTo(a + l, y + h * i / 5); } g.stroke(); if (q.serrure) { g.fillStyle = '#ffcc2e'; g.beginPath(); g.arc(a + l / 2, y + h * .55, 14, 0, 7); g.fill(); g.stroke(); g.fillStyle = ENCRE; g.beginPath(); g.arc(a + l / 2, y + h * .55 - 3, 4, 0, 7); g.fill(); g.fillRect(a + l / 2 - 2, y + h * .55, 4, 8); } g.restore(); }
+  for (const q of w.portes) { const a = q.x0 * U, y = (q.y0 - q.o * (q.y - q.y0 - .1)) * U, l = (q.x1 - q.x0) * U, h = (q.y - q.y0) * U; g.save(); g.beginPath(); g.rect(a - 6, q.y0 * U, l + 12, h); g.clip(); g.fillStyle = p.herbe; g.fillRect(a, y, l, h); g.strokeStyle = ENCRE; g.lineWidth = 3; g.strokeRect(a + 1.5, y, l - 3, h); g.beginPath(); for (let i = 1; i < 5; i++) { g.moveTo(a, y + h * i / 5); g.lineTo(a + l, y + h * i / 5); } g.stroke(); if (q.serrure) { g.fillStyle = '#ffcc2e'; g.beginPath(); g.arc(a + l / 2, y + h * .55, 14, 0, 7); g.fill(); g.stroke(); g.fillStyle = ENCRE; g.beginPath(); g.arc(a + l / 2, y + h * .55 - 3, 4, 0, 7); g.fill(); g.fillRect(a + l / 2 - 2, y + h * .55, 4, 8); } g.restore(); }
+  for (const c of w.mires) { const bas = w.sols.find(s => !s.mur && c.x >= s.x0 && c.x < s.x1).y * U, R = c.r * U; g.save(); g.translate(c.x * U, c.y * U); g.lineCap = 'round'; g.strokeStyle = ENCRE; g.lineWidth = 9; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, bas - c.y * U); g.stroke(); g.rotate((c.bat || 0) * Math.sin(w.t * .7) * .35); g.scale(.62, 1); [['#fffaf0', 1], ['#e8402f', .74], ['#fffaf0', .48], [c.ok ? '#43a85f' : '#e8402f', .24]].forEach(([k, e], i) => { g.fillStyle = k; g.beginPath(); g.arc(0, 0, R * e, 0, 7); g.fill(); if (!i) { g.lineWidth = 4; g.stroke(); } }); g.restore(); }
   for (const o of w.obj) if (o !== w.monture && o !== w.porte) dessObj(o);
   dessEnnemis(w);
   if (w.perdue) { const q = w.perdue, y = q.y + Math.sin(w.t * .05) * 7; g.save(); g.translate(q.x, y); g.rotate(Math.sin(w.t * .031) * .12); g.globalAlpha = .3; g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(0, 0, 36 + Math.sin(w.t * .08) * 4, 0, 7); g.fill(); g.globalAlpha = 1; g.font = '400 52px "Abril Fatface",Georgia,serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = ENCRE; g.lineWidth = 9; g.strokeText(q.c, 0, 18); g.fillStyle = '#ffcc2e'; g.fillText(q.c, 0, 18); g.restore(); }
@@ -662,7 +667,7 @@ function dessiner(w, fant) {
   // carburant, chaleur
   const jauge = (v, c) => { const x = w.h.position.x - 26, y = w.h.position.y - 62; g.fillStyle = ENCRE; arrondi(x - 3, y - 3, 58, 13, 6); g.fill(); g.fillStyle = c; arrondi(x, y, Math.max(6, 52 * v), 7, 3.5); g.fill(); };
   if (w.monture && w.monture.P('vole')) jauge(w.monture.carb / 320, '#ffcc2e'); else if (w.chaleur < .98 && w.jeu === 'libre' && !w.porte) jauge(w.chaleur, '#ff6a2b');
-  if (w.jeu === 'libre' && !fant && !w.monture && !w.page.vitrine) { const [c, vb] = verbe(w); if (c) { const txt = vb.toLowerCase(), b = c.b.bounds, x = (b.min.x + b.max.x) / 2, y = b.min.y - 14; g.font = '700 16px "Familjen Grotesk",sans-serif'; g.textAlign = 'center'; const cl = matchMedia('(pointer:coarse)').matches ? txt : 'E  ' + txt, l = g.measureText(cl).width + 20; g.save(); if (w.page.envers) { g.translate(0, 2 * y - 18); g.scale(1, -1); } g.fillStyle = ENCRE; arrondi(x - l / 2, y - 22, l, 26, 5); g.fill(); g.fillStyle = '#fffaf0'; g.fillText(cl, x, y - 4); g.restore(); } }
+  if (w.jeu === 'libre' && !w.photo && !fant && !w.monture && !w.page.vitrine) { const [c, vb] = verbe(w); if (c) { const txt = vb.toLowerCase(), b = c.b.bounds, x = (b.min.x + b.max.x) / 2, y = b.min.y - 14; g.font = '700 16px "Familjen Grotesk",sans-serif'; g.textAlign = 'center'; const cl = matchMedia('(pointer:coarse)').matches ? txt : 'E  ' + txt, l = g.measureText(cl).width + 20; g.save(); if (w.page.envers) { g.translate(0, 2 * y - 18); g.scale(1, -1); } g.fillStyle = ENCRE; arrondi(x - l / 2, y - 22, l, 26, 5); g.fill(); g.fillStyle = '#fffaf0'; g.fillText(cl, x, y - 4); g.restore(); } }
   // nuit
   if (w.page.nuit) { const k = ombre.width / L; go.setTransform(1, 0, 0, 1, 0, 0); go.globalCompositeOperation = 'source-over'; go.clearRect(0, 0, ombre.width, ombre.height); go.fillStyle = `rgba(8,4,24,${.965 * (1 - w.tint)})`; go.fillRect(0, 0, ombre.width, ombre.height); go.globalCompositeOperation = 'destination-out'; const halo = (x, y, r) => { const X = ((x - w.cam.x) * E + L / 2) * k, Y = ((y - w.cam.y) * E + H * f) * k, R = r * E * k; const d = go.createRadialGradient(X, Y, R * .25, X, Y, R); d.addColorStop(0, '#000'); d.addColorStop(.6, '#000b'); d.addColorStop(1, '#0000'); go.fillStyle = d; go.fillRect(X - R, Y - R, R * 2, R * 2); }; halo(w.h.position.x, w.h.position.y, 150); for (const o of w.obj) halo(o.b.position.x, o.b.position.y, o.P('lumiere') || o.P('feu') ? 620 : 70); halo(lx, ly - 145, 80); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(ombre, 0, 0, can.width, can.height); versEcran(w); }
   // silence
