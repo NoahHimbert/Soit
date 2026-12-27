@@ -16,3 +16,6 @@ puis « Emporter » ici, colle le code et « Récupérer ce code ».
 Cette copie n'est pas reliée à Claude : elle connaît les mots du dictionnaire de base,
 et les personnages répondent avec des phrases prévues à l'avance.
 Pour une mise à jour : renvoie simplement les nouveaux fichiers sur GitHub, ils remplacent les anciens.
+
+Les images 3D (titre, flamme, figurine, icône, couverture) et la bande-annonce viennent des scènes Blender de Noah.
+La bande-annonce est le seul élément qui a besoin du réseau.

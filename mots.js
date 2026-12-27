@@ -10,7 +10,7 @@ const MATIERES = {
   tissu:{d:.3,f:.8,brule:1}, papier:{d:.15,f:.7,brule:1,fragile:1}, verre:{d:2,f:.3}, vegetal:{d:.5,f:.8,brule:1},
   chair:{d:1,f:.8}, nourriture:{d:.8,f:.7}, nuage:{d:.1,f:.8}, feu:{d:.2,f:.6}, eau:{d:1,f:.2}, or:{d:4,f:.5}
 };
-const POUVOIRS = ['rebond','feu','eau','froid','vent','aimant','roule','nage','vole','ballon','grimpe','explose','coupe','perce','lumiere','fixe','abri','glisse','plonge','portail'];
+const POUVOIRS = ['rebond','feu','eau','froid','vent','aimant','roule','nage','vole','ballon','grimpe','explose','coupe','perce','lumiere','fixe','abri','glisse','plonge','portail','tire','lance'];
 const ETIQ = ['mangeable','musique','doux','effrayant','brillant','vivant'];
 const MOTS = {};
 function N(noms, w, h, mat, pouv, tags, dessin, dit) {
@@ -128,12 +128,12 @@ function uneFaute(a, b) {
 function lireMot(texte) {
   const cle = sansAccent(texte).replace(/^soit /,'').replace(/^(un|une|des|le|la|les|l|du|de la) /,'');
   if (!cle) return null;
-  const t = cle.split(' ');
+  const t = cle.split(' '), de = t[0] === 'de' && (t.length === 1 || /(^|\s)dés?(\s|$)/i.test(texte)); // « dé » se confond avec « de » sans son accent
   let base = null, i0 = 0, n = 0;
   for (let i = 0; i < t.length && !base; i++) for (let k = Math.min(5, t.length - i); k > 0; k--) {
     const g = k === 1 ? singulier(t[i]) : t.slice(i, i + k).join(' ');
     // « grand en or » : une matière précédée de « en » n'est pas le nom
-    if (Object.hasOwn(MOTS, g) && !VIDES.has(g) && !(k === 1 && i > 0 && t[i-1] === 'en')) { base = MOTS[g]; i0 = i; n = k; break; }
+    if (Object.hasOwn(MOTS, g) && (!VIDES.has(g) || (de && !i)) && !(k === 1 && i > 0 && t[i-1] === 'en')) { base = MOTS[g]; i0 = i; n = k; break; }
   }
   if (!base) { // une seule faute de frappe : on corrige
     const c = cle.length > 4 && Object.keys(MOTS).find(n => n[0] === cle[0] && Math.abs(n.length - cle.length) < 2 && uneFaute(n, cle));
@@ -150,6 +150,7 @@ function lireMot(texte) {
     const has = o => Object.hasOwn(o, m);
     if (has(TAILLES)) e *= TAILLES[m];
     else if (has(MAT_MOTS) && i > 0) {
+      if (s.kg) s.kg *= MATIERES[MAT_MOTS[m]].d / MATIERES[s.mat].d;
       s.mat = MAT_MOTS[m]; s.teinte = MAT_COUL[s.mat];
       if (s.mat === 'glace') s.pouv.push('froid'); if (s.mat === 'feu') s.pouv.push('feu','lumiere');
       if (s.mat === 'caoutchouc') s.pouv.push('rebond'); if (s.mat === 'nourriture') s.tags.push('mangeable'); if (s.mat === 'or') s.tags.push('brillant');
@@ -158,7 +159,7 @@ function lireMot(texte) {
     else if (has(PV_MOTS)) s.pouv.push(PV_MOTS[m]);
     else if (!VIDES.has(m)) sur = false;
   });
-  e = Math.min(e, 13 / s.w, 10 / s.h); s.w *= e; s.h *= e;
+  e = Math.min(e, 13 / s.w, 10 / s.h); s.w *= e; s.h *= e; if (s.kg) s.kg *= e ** 3;
   if (e !== 1 || s.teinte) s.dit = undefined;
   return { cle, spec:s, sur };
 }
@@ -174,7 +175,7 @@ function valider(o, cle) {
   if (/sous marin|submersible|bathyscaphe|dauphin|requin|orque|poulpe|pieuvre|tortue/.test(cle)) for (const p of ['nage', 'plonge']) if (!pouv.includes(p)) pouv.push(p);
   if (/portail|teleport|trou de ver|vortex/.test(cle) && !pouv.includes('portail')) pouv.push('portail');
   return { cle, nom:String(o.nom || cle).slice(0, 48), w:nb(o.w,.4,13,2), h:nb(o.h,.3,10,2), mat:Object.hasOwn(MATIERES, o.mat) ? o.mat : 'bois',
-    pouv, tags:liste(o.tags, ETIQ, 4), dessin, dit:o.dit ? String(o.dit).slice(0, 140) : undefined };
+    pouv, tags:liste(o.tags, ETIQ, 4), dessin, kg:+o.kg > 0 ? nb(o.kg, .01, 4e4) : undefined, dit:o.dit ? String(o.dit).slice(0, 140) : undefined };
 }
 function lirePart(txt) {
   let t = txt.trim(), decor = false, bord = false;

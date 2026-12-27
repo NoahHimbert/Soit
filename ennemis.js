@@ -80,7 +80,7 @@ function majEnnemis(w) {
     // les objets frappent
     for (const o of [...w.obj]) {
       if (o === w.porte || !boites(gonfle(o.b.bounds, 7), b.bounds)) continue; const vit = Math.max(o.v0 || 0, o.v1 || 0);
-      if (vit > 3 && o.poids > .7 && !o.b.isStatic && o.ne > 2) coup(w, e, Math.min(6, o.poids * vit / 17), 'choc', o, 34);
+      if (vit > 3 && o.choc > .7 && !o.b.isStatic && o.ne > 2) coup(w, e, Math.min(6, o.choc * vit / 17), 'choc', o, 34);
       if (e.mort) break;
       if (o.P('explose')) { o.meche = Math.min(o.meche, 14); continue; }
       if (o.P('froid') && !e.gel) { coup(w, e, .5, 'froid', o, 260); if (!E.boss) { e.gel = 240; ev.son('gel'); } }
