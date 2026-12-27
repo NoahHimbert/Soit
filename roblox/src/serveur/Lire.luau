@@ -115,6 +115,7 @@ local function copie(m)
 	return { cle = m.cle, nom = m.nom, dessin = m.dessin, mat = m.mat, poids = m.poids, pouv = table.clone(m.pouv), tags = table.clone(m.tags), envies = m.envies, dit = m.dit, echelle = 1 }
 end
 
+local JOLIS = { geant = "géant", geante = "géante", enorme = "énorme", metal = "métal", beton = "béton", magnetique = "magnétique", gele = "gelé", gelee = "gelée", enflamme = "enflammé", enflammee = "enflammée" }
 -- Renvoie la chose, ou nil si le mot est inconnu.
 local function lire(texte)
 	local brut = sansAccent(texte)
@@ -147,7 +148,7 @@ local function lire(texte)
 		return nil
 	end
 	local s = copie(base)
-	local e, plus = 1, {}
+	local e, avant, apres = 1, {}, {}
 	for i, m in t do
 		if i >= i0 and i < i0 + n then
 			continue
@@ -179,7 +180,20 @@ local function lire(texte)
 			s.teinte = T.COUL_MOTS[m]
 		elseif T.PV_MOTS[m] then
 			s.pouv[T.PV_MOTS[m]] = true
+		else
+			continue
 		end
+		-- l'étiquette ne reprend que des mots de nos propres listes
+		local vu = JOLIS[m] or m
+		if T.MAT_MOTS[m] and t[i - 1] == "en" then
+			vu = "en " .. vu
+		end
+		table.insert(i < i0 and avant or apres, vu)
+	end
+	if #avant + #apres > 0 then
+		table.insert(avant, base.nom)
+		table.move(apres, 1, #apres, #avant + 1, avant)
+		s.nom = table.concat(avant, " ")
 	end
 	local d = dessin(s.dessin)
 	s.echelle = math.min(e, 13 / d.w, 10 / d.h)

@@ -15,6 +15,8 @@ if part == 1 then
 	end
 	verifier(Lire.lire("pont geant").echelle > 1.3, "pont géant")
 	verifier(Lire.lire("echelle en glace").pouv.froid, "échelle en glace")
+	verifier(Lire.lire("petit chat rouge").nom == "petit chat rouge", "étiquette avec adjectifs")
+	verifier(Lire.lire("échelle géante zizi en glace").nom == "échelle géante en glace", "un mot inconnu n'entre pas dans l'étiquette")
 	verifier(Lire.lire("pont").pouv.froid == nil, "le dictionnaire ne se modifie pas")
 end
 
@@ -164,7 +166,7 @@ if part == 1 then -- le livre entier, d'une traite, avec une solution par page
 			while l[k] do
 				local rep = mot(l[k])
 				k += 1
-				if rep.ok and rep.effet ~= "pose" and not (rep.effet == "cadeau" and string.find(rep.msg, "Encore", 1, true)) then break end
+				if rep.ok and rep.effet ~= "pose" and rep.effet ~= "eclaire" and not (rep.effet == "cadeau" and string.find(rep.msg, "Encore", 1, true)) then break end
 				if not rep.ok then print("  ", i, l[k - 1], rep.msg) end
 			end
 			local pq

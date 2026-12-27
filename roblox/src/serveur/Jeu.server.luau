@@ -249,6 +249,11 @@ end
 
 local function siegesSur(c, m, l, h)
 	c.sieges = {}
+	-- sous un ballon, on se tient devant la nacelle, pas au milieu de la toile
+	local sy, sz = math.max(h * 0.62, 0.6), 1.6
+	if c.s.pouv.ballon or c.s.dessin == Lire.MOTS.montgolfiere.dessin then
+		sy, sz = math.max(h * 0.12, 0.6), 3.4
+	end
 	for i = 1, 4 do
 		local s = Instance.new("Seat")
 		s.Name = "Place"
@@ -257,7 +262,7 @@ local function siegesSur(c, m, l, h)
 		s.CanCollide = false
 		s.CanTouch = false -- on s'assoit quand le serveur le décide
 		s.Anchored = true
-		s.CFrame = m:GetPivot() * CFrame.new(((i - 1) % 2 - 0.5) * math.min(l * 0.5, 4), math.max(h * 0.62, 0.6), i <= 2 and 1.6 or -1.6) * CFrame.Angles(0, math.rad(-90), 0)
+		s.CFrame = m:GetPivot() * CFrame.new(((i - 1) % 2 - 0.5) * math.min(l * 0.5, 4), sy, i <= 2 and sz or -sz) * CFrame.Angles(0, math.rad(-90), 0)
 		s.Parent = m
 		table.insert(c.sieges, s)
 	end
@@ -493,6 +498,18 @@ local function ecrire(j, texte)
 	if o then
 		effet, msg = Regles.resoudre(o, s, l, h)
 	end
+	if effet == "rate" and P and P.nuit and (s.pouv.lumiere or s.pouv.feu) then
+		effet, msg = "eclaire", "On y voit plus clair." -- dans le noir, une lumière se pose au bord au lieu de tomber
+	end
+	if o and (o.type == "mur" or o.type == "cle") and (effet == "grimpe" or effet == "rebond" or effet == "navette") then
+		-- le moyen de monter précédent laisse la place au nouveau
+		for _, a in table.clone(e.objets) do
+			if a.monte == o and not (a.navette and a.navette.etat == "va") then
+				retirer(a)
+			end
+		end
+		c.monte = o
+	end
 	local cx = o and (o.x0 + o.x1) / 2
 
 	if effet == "traverse" then
@@ -599,7 +616,9 @@ local function ecrire(j, texte)
 			task.delay(1.2, retirer, c)
 		end
 	end
-	return { ok = effet ~= "rate", nom = s.nom, msg = msg or s.dit or "", nouveau = nouveau, effet = effet }
+	-- certaines phrases du jeu web parlent de la touche E, qui n'existe pas ici
+	local dit = s.dit and not string.find(s.dit, "%f[%w]E%f[%W]") and s.dit or ""
+	return { ok = effet ~= "rate", nom = s.nom, msg = msg or dit, nouveau = nouveau, effet = effet }
 end
 
 rEcrire.OnServerInvoke = ecrire
@@ -767,14 +786,10 @@ end)
 
 ---------------------------------------------------------------- les joueurs
 
-local function flamme(c)
-	local tete = c:WaitForChild("Head", 10)
-	if not tete then
-		return
-	end
+local function allumer(tete)
 	local a = Instance.new("Attachment")
 	a.Name = "Flamme"
-	a.Position = Vector3.new(0, 1.1, 0)
+	a.Position = Vector3.new(0, 1.5, 0)
 	a.Parent = tete
 	local f = Instance.new("ParticleEmitter")
 	f.Rate = 26
@@ -788,9 +803,22 @@ local function flamme(c)
 	f.Parent = a
 	local l = Instance.new("PointLight")
 	l.Range = 18
-	l.Brightness = 1.4
+	l.Brightness = 0.9
 	l.Color = Color3.fromHex("ffb35a")
 	l.Parent = a
+end
+
+-- Roblox remplace la tête quand l'apparence du joueur arrive : on rallume la flamme sur la nouvelle.
+local function flamme(c)
+	c.ChildAdded:Connect(function(p)
+		if p.Name == "Head" then
+			allumer(p)
+		end
+	end)
+	local tete = c:FindFirstChild("Head")
+	if tete then
+		allumer(tete)
+	end
 end
 
 local function garder(j)

@@ -109,8 +109,10 @@ local function construire(plan)
 
 	for _, s in plan.sols do
 		local P = palette(s.page)
-		bloc(monde, "Sol", s.x0, s.x1, s.y - 46, s.y - 1, Z, P.sol, true)
-		bloc(monde, "Herbe", s.x0, s.x1, s.y - 1, s.y, Z + 0.6, P.herbe, true)
+		bloc(monde, "Sol", s.x0, s.x1, s.y - 46, s.y - 1, Z, P.sol, true).Material = Enum.Material.Cardboard
+		local h = bloc(monde, "Herbe", s.x0, s.x1, s.y - 1, s.y, Z + 0.6, P.herbe, true)
+		h.Color = h.Color:Lerp(hex(P.sol), 0.22) -- un carton mat, pas un néon
+		h.Material = Enum.Material.Cardboard
 	end
 	-- Deux vitres invisibles : on ne sort pas du livre.
 	local x0, x1 = plan.blanche.x0, plan.fin.x1
@@ -125,9 +127,9 @@ local function construire(plan)
 
 	-- la page blanche
 	decor(monde, "blanche", x0 - 60, 0, 0, 0)
-	ecriteau(monde, CFrame.new(-R.BLANCHE / 2, 46, -50), 120, 30, "Soit", "241229", 300)
-	ecriteau(monde, CFrame.new(-R.BLANCHE / 2, 28, -50), 130, 10, "Écris un mot, et la chose apparaît.", "e8402f", 62)
-	ecriteau(monde, CFrame.new(-R.BLANCHE / 2, 21, -50), 130, 6, "Créé par Noah Himbert", "241229", 34)
+	ecriteau(monde, CFrame.new(-43, 25.5, -50), 60, 10, "Soit", "241229", 130)
+	ecriteau(monde, CFrame.new(-43, 19, -50), 60, 4, "Écris un mot, et la chose apparaît.", "e8402f", 42)
+	ecriteau(monde, CFrame.new(-43, 15.8, -50), 60, 3, "Créé par Noah Himbert", "241229", 28)
 	ecriteau(monde, CFrame.new(-12, 14, -Z / 2), 24, 8, "Le livre commence ici  →", "241229", 40)
 
 	for i, pg in plan.pages do
@@ -135,7 +137,11 @@ local function construire(plan)
 		local P = Pages.PALETTES[p.pal]
 		decor(monde, p.pal, pg.x0, pg.x1, pg.y0, i)
 		local clair = p.pal == "nuit"
-		ecriteau(monde, CFrame.new(pg.x0 + 20, pg.y0 + 30, -50), 60, 12, i .. ". " .. p.titre, clair and "fffaf0" or "241229", 78)
+		ecriteau(monde, CFrame.new(pg.x0 + 20, pg.y0 + 26, -50), 60, 12, i .. ". " .. p.titre, clair and "fffaf0" or "241229", 78)
+
+		-- l'histoire est imprimée dans l'épaisseur du sol, comme sur la tranche du livre
+		local n = p.m[1][2] * U - 2
+		ecriteau(monde, CFrame.new(pg.x0 + 1 + n / 2, pg.y0 - 6, Z / 2 + 0.5), n, 8, p.texte, P.ciel, 24)
 
 		-- la lampe de fin de page
 		local l = Instance.new("Model")
@@ -166,9 +172,16 @@ local function construire(plan)
 				vue.corps = Instance.new("Model")
 				vue.corps.Parent = m
 				local alea = Random.new(o.i)
-				for _ = 1, 26 do
-					local pi = piece("Part", vue.corps, Vector3.new(0.7, alea:NextNumber(5, 12), 0.7), CFrame.new(alea:NextNumber(o.x0 + 1, o.x1 - 1), o.y + alea:NextNumber(2, 11), alea:NextNumber(-Z / 2 + 1, Z / 2 - 1)) * CFrame.Angles(alea:NextNumber(-1, 1), 0, alea:NextNumber(-1.2, 1.2)), hex(alea:NextNumber() < 0.5 and "1f6e46" or "43a85f"))
-					pi.Name = "Tige"
+				for k = 1, 9 do -- des tiges en arceau, avec leurs épines
+					local r, px = alea:NextNumber(2.6, 4.6), alea:NextNumber(o.x0 + 2.5, o.x1 - 2.5)
+					local base = CFrame.new(px, o.y + (k % 3) * 3, -Z / 2 + k * Z / 10) * CFrame.Angles(0, alea:NextNumber(-0.7, 0.7), 0)
+					local vert = hex(k % 2 == 0 and "1f6e46" or "2f8a55")
+					for s = 0, 6 do
+						local a = math.rad(s * 180 / 6)
+						local cf = base * CFrame.Angles(0, 0, a) * CFrame.new(r, 0, 0)
+						piece("Part", vue.corps, Vector3.new(0.75, r * 0.56, 0.75), cf, vert).Name = "Tige"
+						piece("WedgePart", vue.corps, Vector3.new(0.4, 1.3, 0.9), cf * CFrame.new(0.9, 0, 0) * CFrame.Angles(0, 0, math.rad(-90)), hex(s % 2 == 0 and "e8402f" or "43a85f")).Name = "Epine"
+					end
 				end
 			elseif o.type == "roc" then
 				vue.corps = Instance.new("Model")
@@ -180,7 +193,7 @@ local function construire(plan)
 				end
 			elseif o.type == "plaque" then
 				vue.plaque = bloc(m, "Dalle", o.x0, o.x1, o.y, o.y + 0.5, Z - 3, "ffcc2e", true)
-				vue.texte = bulle(m, vue.plaque, "0 / " .. o.besoin, 16, 8)
+				vue.texte = bulle(m, vue.plaque, "0 / " .. o.besoin, 21, 8)
 			elseif o.type == "bete" then
 				vue.corps = figure(m, o.qui, o.qui == "chat" and 11 or 18, cx, o.y, 0, nil, 5)
 				vue.texte = bulle(m, vue.corps.PrimaryPart, o.dit, o.qui == "chat" and 14 or 21, 18)
@@ -190,16 +203,13 @@ local function construire(plan)
 				vue.texte = bulle(m, vue.corps.PrimaryPart, q.dit, 19, 22)
 				vue.coeurs = bulle(m, vue.corps.PrimaryPart, q.nom .. "   ♡ ♡ ♡", 22.4, 14)
 			elseif o.type == "pluie" then
-				local n = bloc(m, "Nuee", o.x0, o.x1, o.y + 26, o.y + 30, Z, "8d93a8")
-				local e = Instance.new("ParticleEmitter") -- des gouttes, faute de vraies virgules
-				e.EmissionDirection = Enum.NormalId.Bottom
-				e.Rate = 160
-				e.Lifetime = NumberRange.new(0.75)
-				e.Speed = NumberRange.new(36)
-				e.Size = NumberSequence.new(0.45)
-				e.Color = ColorSequence.new(hex(P.eau))
-				e.LightInfluence = 0
-				e.Parent = n
+				local alea = Random.new(o.i) -- les virgules tombent côté joueur, voir Ecran
+				bloc(m, "Nuee", o.x0, o.x1, o.y + 28, o.y + 30, Z, "8d93a8")
+				for x = o.x0 + 3, o.x1 - 3, 6 do
+					local r = alea:NextNumber(3, 4.6)
+					local b = piece("Part", m, Vector3.new(Z * alea:NextNumber(0.6, 1), r * 2, r * 2), CFrame.new(x, o.y + 29 + alea:NextNumber(0, 2), 0) * CFrame.Angles(0, math.rad(90), 0), hex(alea:NextNumber() < 0.5 and "a9b2c4" or "8d93a8"))
+					b.Name, b.Shape = "Nuage", Enum.PartType.Cylinder
+				end
 			end
 			-- ce qui barre la route : une paroi invisible, plus haute que tout saut
 			if o.type == "ronces" or o.type == "roc" or o.type == "bete" or o.type == "perso" then

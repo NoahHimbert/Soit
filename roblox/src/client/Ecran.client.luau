@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 
 local Partage = ReplicatedStorage:WaitForChild("Soit")
 local Liens = Partage:WaitForChild("Liens")
@@ -26,6 +27,17 @@ gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 gui.Parent = moi:WaitForChild("PlayerGui")
+
+-- La fenêtre de discussion couvrirait nos boutons : elle commence repliée, l'icône de Roblox la rouvre.
+task.spawn(function()
+	if not moi.Character then
+		moi.CharacterAdded:Wait()
+	end
+	for _ = 1, 10 do -- Roblox l'ouvre avec un peu de retard : on insiste quelques secondes
+		pcall(StarterGui.SetCore, StarterGui, "ChatActive", false)
+		task.wait(0.5)
+	end
+end)
 
 local function faire(classe, parent, props)
 	local o = Instance.new(classe)
@@ -61,6 +73,15 @@ faire("UIListLayout", carte, { Padding = UDim.new(0, 3), SortOrder = Enum.SortOr
 local function ligne(ordre, taille, police, couleur)
 	return faire("TextLabel", carte, { LayoutOrder = ordre, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, TextWrapped = true, TextSize = taille, Font = police, TextColor3 = couleur, Text = "" })
 end
+-- écran étroit : la carte se range à droite des boutons ; écran bas (téléphone couché) : elle monte dans la bande libre du haut
+local function rangerCarte()
+	local etroit = gui.AbsoluteSize.X < 640
+	local bas = not etroit and gui.AbsoluteSize.Y < 420
+	carte.Size = etroit and UDim2.new(1, -148, 0, 0) or UDim2.new(bas and 0.5 or 0.56, 0, 0, 0)
+	carte.Position = etroit and UDim2.new(0.5, 64, 0, 8) or UDim2.new(0.5, 0, 0, bas and -46 or 8)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(rangerCarte)
+rangerCarte()
 local titre = ligne(1, 22, Enum.Font.Merriweather, ENCRE)
 local recit = ligne(2, 16, Enum.Font.GothamMedium, ENCRE)
 local regle = ligne(3, 16, Enum.Font.GothamBold, ROUGE)
@@ -162,12 +183,13 @@ local function ambiance(i)
 	local P = Pages.PALETTES[p and p.pal or i == 0 and "blanche" or "aube"]
 	local nuit = p and p.nuit
 	TweenService:Create(Lighting, TweenInfo.new(1.2), {
-		Ambient = nuit and hex("0c0818") or hex("8c8c99"),
-		OutdoorAmbient = nuit and hex("0c0818") or hex("a0a0a8"),
+		-- la nuit reste lisible même quand Roblox coupe les petites lumières (téléphone modeste, caméra loin)
+		Ambient = nuit and hex("443d68") or hex("8c8c99"),
+		OutdoorAmbient = nuit and hex("443d68") or hex("a0a0a8"),
 		Brightness = nuit and 0 or 2,
 		FogColor = hex(P.ciel),
 	}):Play()
-	TweenService:Create(couleurs, TweenInfo.new(1.2), { Brightness = nuit and -0.06 or 0, Saturation = p and p.pal == "silence" and -0.55 or 0.08 }):Play()
+	TweenService:Create(couleurs, TweenInfo.new(1.2), { Brightness = 0, Saturation = p and p.pal == "silence" and -0.55 or 0.08 }):Play()
 end
 
 local function montrer(i)
@@ -213,7 +235,7 @@ local function lampes()
 			v.Material = on and Enum.Material.Neon or Enum.Material.SmoothPlastic
 			local p = v:FindFirstChild("Lueur")
 			if on and not p then
-				faire("PointLight", v, { Name = "Lueur", Range = 30, Brightness = 2, Color = hex("ffe26a") })
+				faire("PointLight", v, { Name = "Lueur", Range = 30, Brightness = 1.2, Color = hex("ffe26a") })
 			end
 		end
 	end
@@ -245,6 +267,47 @@ for _, p in CollectionService:GetTagged("Rebond") do
 	rebond(p)
 end
 
+---------------------------------------------------------------- l'averse de virgules
+-- Chaque virgule : une boule et une queue. Elles tombent chez ce joueur seulement, autour de lui.
+local virgules, ondee = {}, nil
+local dossierPluie = faire("Folder", workspace, { Name = "Virgules" })
+local function goutte(classe, taille, couleur)
+	return faire("Part", dossierPluie, { Shape = classe, Size = taille, Color = couleur, Material = Enum.Material.SmoothPlastic, Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false })
+end
+local function pleuvoir(x, i, dt)
+	local o
+	for _, q in plan.pages[i] and plan.pages[i].obstacles or {} do
+		if q.type == "pluie" then
+			o = q
+		end
+	end
+	if o ~= ondee then
+		ondee = o
+		dossierPluie:ClearAllChildren()
+		virgules = {}
+		if o then
+			local c = hex(Pages.PALETTES[Pages.PAGES[i].pal].eau)
+			for _ = 1, 45 do
+				table.insert(virgules, { tete = goutte(Enum.PartType.Ball, Vector3.new(0.9, 0.9, 0.9), c), queue = goutte(Enum.PartType.Block, Vector3.new(0.35, 1, 0.35), c), x = 0, y = -1, z = 0 })
+			end
+		end
+	end
+	if not o then
+		return
+	end
+	local a, b = math.max(o.x0, x - 45), math.min(o.x1, x + 45)
+	for _, v in virgules do
+		v.y -= dt * 34
+		if v.y < 0 then
+			v.y += 26
+			v.x = a < b and a + math.random() * (b - a) or o.x0
+			v.z = (math.random() - 0.5) * R.LARGE
+		end
+		v.tete.CFrame = CFrame.new(v.x, o.y + v.y, v.z)
+		v.queue.CFrame = CFrame.new(v.x + 0.12, o.y + v.y - 0.6, v.z) * CFrame.Angles(0, 0, -0.5)
+	end
+end
+
 ---------------------------------------------------------------- la caméra
 local cam = workspace.CurrentCamera
 cam.FieldOfView = 50
@@ -262,6 +325,7 @@ RunService:BindToRenderStep("SoitCamera", Enum.RenderPriority.Camera.Value + 1, 
 	if i ~= pageVue then
 		montrer(i)
 	end
+	pleuvoir(r.Position.X, i, math.min(dt, 0.1))
 	if libre then
 		return
 	end
@@ -271,8 +335,8 @@ RunService:BindToRenderStep("SoitCamera", Enum.RenderPriority.Camera.Value + 1, 
 	end
 	-- un écran en hauteur voit moins large : on recule
 	local v = cam.ViewportSize
-	local dist = 50 * math.clamp(1.5 / math.max(v.X / math.max(v.Y, 1), 0.4), 1, 1.9)
-	local but = Vector3.new(r.Position.X + 9, r.Position.Y + 5, 0)
+	local dist = 45 * math.clamp(1.5 / math.max(v.X / math.max(v.Y, 1), 0.4), 1, 1.9)
+	local but = Vector3.new(r.Position.X + 9, r.Position.Y + 7, 0)
 	if not vise or (vise - but).Magnitude > 90 then
 		vise = but
 	end
