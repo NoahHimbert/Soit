@@ -14,6 +14,7 @@ local Liens = Partage:WaitForChild("Liens")
 local R = require(Partage:WaitForChild("Reglages"))
 local Pages = require(Partage:WaitForChild("Pages"))
 local Plan = require(Partage:WaitForChild("Plan"))
+local Menu = require(script.Parent:WaitForChild("Menu"))
 local plan = Plan.construire(Pages.PAGES)
 local NB = #Pages.PAGES
 local moi = Players.LocalPlayer
@@ -108,24 +109,19 @@ local function repondre(t, duree, couleur)
 end
 
 local pageVue = nil
-bouton(1, "Indice", function()
+local bIndice, bRefaire, bEffacer
+bouton(1, "Menu", function()
+	Menu.montrer("accueil")
+end)
+bIndice = bouton(2, "Indice", function()
 	indice.Visible = not indice.Visible
 	recit.Visible = true
 end)
-local bVoyage = bouton(2, "Page blanche", function()
-	Liens.Voyage:FireServer(pageVue == 0 and "livre" or "blanche")
+bRefaire = bouton(3, "Recommencer", function()
+	Menu.aller(pageVue)
 end)
-bouton(3, "Effacer", function()
+bEffacer = bouton(4, "Effacer", function()
 	Liens.Effacer:FireServer()
-end)
-local libre = false
-local bCamera
-bCamera = bouton(4, "Vue libre", function()
-	libre = not libre
-	bCamera.Text = libre and "Vue de côté" or "Vue libre"
-	local cam = workspace.CurrentCamera
-	cam.CameraType = libre and Enum.CameraType.Custom or Enum.CameraType.Scriptable
-	cam.FieldOfView = libre and 70 or 50
 end)
 
 local occupe = false
@@ -157,7 +153,9 @@ champ.FocusLost:Connect(function(entree)
 end)
 envoyer.Activated:Connect(ecrire)
 UserInputService.InputBegan:Connect(function(i, pris)
-	if not pris and (i.KeyCode == Enum.KeyCode.Return or i.KeyCode == Enum.KeyCode.KeypadEnter) then
+	if not pris and Menu.ecran and (i.KeyCode == Enum.KeyCode.Return or i.KeyCode == Enum.KeyCode.KeypadEnter) then
+		Menu.valider()
+	elseif not pris and (i.KeyCode == Enum.KeyCode.Return or i.KeyCode == Enum.KeyCode.KeypadEnter) then
 		task.defer(champ.CaptureFocus, champ)
 	end
 end)
@@ -167,13 +165,24 @@ local function hauteurClavier()
 	local h = UserInputService.OnScreenKeyboardVisible and UserInputService.OnScreenKeyboardSize.Y or 0
 	barre.Position = UDim2.new(0.5, 0, 1, -14 - h)
 	reponse.Position = UDim2.new(0.5, 0, 1, -78 - h)
-	carte.Visible = h == 0
+	carte.Visible = h == 0 and not Menu.ecran
 end
 UserInputService:GetPropertyChangedSignal("OnScreenKeyboardVisible"):Connect(hauteurClavier)
 UserInputService:GetPropertyChangedSignal("OnScreenKeyboardSize"):Connect(hauteurClavier)
 
 Liens.Dire.OnClientEvent:Connect(function(t, genre)
 	repondre(t, 4, genre == "eteint" and hex("2f6fd0") or genre == "lampe" and hex("a86a12") or nil)
+end)
+
+---------------------------------------------------------------- le menu
+Menu.installer(gui, faire, function(ouvert)
+	barre.Visible = not ouvert
+	colonne.Visible = not ouvert
+	carte.Visible = not ouvert
+	reponse.Visible = false
+	if ouvert then
+		champ:ReleaseFocus(false)
+	end
 end)
 
 ---------------------------------------------------------------- les ambiances
@@ -196,11 +205,17 @@ local function montrer(i)
 	pageVue = i
 	ambiance(i)
 	local p = Pages.PAGES[i]
-	bVoyage.Text = i == 0 and "Ouvrir le livre" or "Page blanche"
+	bRefaire.Visible = p ~= nil
+	bEffacer.Visible = i == 0
 	indice.Visible = false
 	regle.Visible = false
 	recit.Visible = true
 	if p then
+		for _, m in p.m do
+			if m[1] == "cle" then -- la clé est en haut : la carte ne doit pas la cacher
+				recit.Visible = false
+			end
+		end
 		titre.Text = i .. " / " .. NB .. "   " .. p.titre
 		recit.Text = p.texte
 		indice.Text = "Indice : " .. p.indice
@@ -208,7 +223,7 @@ local function montrer(i)
 		regle.Visible = p.regle ~= nil
 	elseif i == 0 then
 		titre.Text = "La page blanche"
-		recit.Text = "Écris ce que tu veux : ça apparaît. Le livre commence à droite."
+		recit.Text = "Écris ce que tu veux : ça apparaît."
 		indice.Text = "Appuie sur Entrée, écris un mot, valide."
 	else
 		titre.Text = "Fin"
@@ -316,6 +331,22 @@ RunService:BindToRenderStep("SoitCamera", Enum.RenderPriority.Camera.Value + 1, 
 	if reponse.Visible and os.clock() > fermeture then
 		reponse.Visible = false
 	end
+	local v = workspace.CurrentCamera.ViewportSize
+	local forme = v.X / math.max(v.Y, 1)
+	if Menu.ecran and Menu.ecran ~= "fin" then -- la scène de l'accueil
+		cam = workspace.CurrentCamera
+		cam.CameraType = Enum.CameraType.Scriptable
+		local A = Pages.ACCUEIL
+		local t = os.clock()
+		local bas = Vector3.new(A.X + (forme < 1 and -8 or 2) + math.sin(t * 0.25) * 1.5, A.Y + (forme < 1 and 4 or 1), 0)
+		cam.CFrame = CFrame.lookAt(bas + Vector3.new(math.sin(t * 0.25) * 3, 7, 62 * math.clamp(1.6 / math.max(forme, 0.4), 1, 2.6)), bas)
+		if pageVue ~= "accueil" then
+			pageVue = "accueil"
+			ambiance(18)
+		end
+		vise = nil
+		return
+	end
 	local c = moi.Character
 	local r = c and c:FindFirstChild("HumanoidRootPart")
 	if not r then
@@ -326,16 +357,12 @@ RunService:BindToRenderStep("SoitCamera", Enum.RenderPriority.Camera.Value + 1, 
 		montrer(i)
 	end
 	pleuvoir(r.Position.X, i, math.min(dt, 0.1))
-	if libre then
-		return
-	end
 	cam = workspace.CurrentCamera
 	if cam.CameraType ~= Enum.CameraType.Scriptable then
 		cam.CameraType = Enum.CameraType.Scriptable
 	end
 	-- un écran en hauteur voit moins large : on recule
-	local v = cam.ViewportSize
-	local dist = 45 * math.clamp(1.5 / math.max(v.X / math.max(v.Y, 1), 0.4), 1, 1.9)
+	local dist = 45 * math.clamp(1.5 / math.max(forme, 0.4), 1, 1.9)
 	local but = Vector3.new(r.Position.X + 9, r.Position.Y + 7, 0)
 	if not vise or (vise - but).Magnitude > 90 then
 		vise = but

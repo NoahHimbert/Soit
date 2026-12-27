@@ -12,5 +12,7 @@ return {
 	PLUIE_VIE = 3.5, -- secondes sous la pluie avant de s'éteindre
 	DUREE_ABRI = 40,
 	ATTEINTE = 34, -- distance à laquelle un mot vise l'obstacle, en studs
+	ECART = 360, -- vide entre deux pages : de l'une, on ne voit jamais l'autre
+	MARGE = 170, -- décor de chaque côté d'une page, en studs
 	BLANCHE = 150, -- longueur de la page blanche, en studs
 }

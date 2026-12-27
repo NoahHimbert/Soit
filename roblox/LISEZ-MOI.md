@@ -11,4 +11,5 @@ Ce dossier est indépendant du site : rien ici n'est utilisé par le jeu web.
 ## Refaire le fichier
 1. Dictionnaire (après une modification des mots du site) : `node roblox/outils/exporter.cjs` (paquets npm `earcut` et `an-array-of-french-words`).
 2. Essais, depuis `roblox/` : `lune run outils/essais.luau` (traverse chaque page et fait apparaître chaque mot).
+   Lettres du titre (rarement) : `python3 outils/titre.py` depuis `roblox/`.
 3. Fichier : `rojo build default.project.json -o Soit-Roblox.rbxl`.

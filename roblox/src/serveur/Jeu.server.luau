@@ -39,6 +39,8 @@ local rEcrire = lien("RemoteFunction", "Ecrire")
 local rVoyage = lien("RemoteEvent", "Voyage")
 local rEffacer = lien("RemoteEvent", "Effacer")
 local rDire = lien("RemoteEvent", "Dire")
+local rFinie = lien("RemoteEvent", "Finie")
+local rCollection = lien("RemoteFunction", "Collection")
 liens.Parent = Partage
 
 local joueurs = {}
@@ -462,6 +464,7 @@ local function ecrire(j, texte)
 		return { ok = false, msg = "" }
 	end
 	e.dernier = os.clock()
+	e.essais += 1
 	local s = Lire.lire(texte)
 	if not s then
 		-- le mot tapé n'est jamais répété : seuls nos propres textes s'affichent
@@ -630,36 +633,71 @@ rEffacer.OnServerEvent:Connect(function(j)
 	end
 end)
 
+local fermerSiVide
 rVoyage.OnServerEvent:Connect(function(j, ou)
 	local e = joueurs[j]
-	if not e or os.clock() - e.voyage < 1 then
+	if not e or os.clock() - e.voyage < 0.5 then
 		return
 	end
-	e.voyage = os.clock()
 	if ou == "blanche" then
 		e.blanche = true
-	elseif ou == "livre" then
-		e.blanche = false
-		e.page = e.max
-	elseif type(ou) == "number" and ou % 1 == 0 and ou >= 1 and ou <= math.min(e.max, NB) then
+	elseif type(ou) == "number" and ou % 1 == 0 and ou >= 1 and ou <= math.min(e.max, NB + 1) then
 		e.blanche = false
 		e.page = ou
 	else
 		return
 	end
+	e.voyage = os.clock()
+	while #e.objets > 0 do
+		retirer(e.objets[1])
+	end
+	e.finie, e.pluie, e.essais = false, 0, 0
+	fermerSiVide(j, e)
 	placer(j, reprise(e))
 end)
+
+-- Les mots connus, pour la Collection : seulement des noms de notre dictionnaire.
+rCollection.OnServerInvoke = function(j)
+	local e, l = joueurs[j], {}
+	for m in e and e.mots or {} do
+		table.insert(l, Lire.MOTS[m].nom)
+	end
+	table.sort(l)
+	return l
+end
 
 ---------------------------------------------------------------- la vie du livre
 
 local function avancerPage(j, e, i)
-	e.page = i + 1
+	e.finie = true
+	rFinie:FireClient(j, i, e.essais)
 	if i + 1 > e.max then
 		e.max = i + 1
 		e.sale = true
 		j.leaderstats.Page.Value = math.min(e.max, NB)
 		j:SetAttribute("Max", e.max)
-		dire(j, i == NB and "Le livre est fini. Tu connais tous ses mots." or "La lampe " .. i .. " est rallumée.", "lampe")
+	end
+end
+
+-- En arrivant sur une page où il n'y a personne d'autre, on la retrouve neuve.
+fermerSiVide = function(j, e)
+	local pg = not e.blanche and plan.pages[e.page]
+	if not pg then
+		return
+	end
+	for k in joueurs do
+		local r = k ~= j and racine(k)
+		if r and Plan.pageEn(plan, r.Position.X) == e.page then
+			return
+		end
+	end
+	for _, o in pg.obstacles do
+		local v = etats[o.i]
+		if v.ouvert then
+			fermer(o)
+		elseif o.type == "perso" and (v.essais > 0 or next(v.faites)) then
+			fermer(o)
+		end
 	end
 end
 
@@ -683,9 +721,6 @@ local function surveiller(j, e, dt)
 	end
 	local x, y = r.Position.X, r.Position.Y
 	local page = Plan.pageEn(plan, x)
-	if page >= 1 and not hum.Sit then
-		e.blanche = false
-	end
 	local sol = page == 0 and 0 or plan.pages[page] and plan.pages[page].y0 or plan.fin.y
 	if y < sol - 24 then
 		return eteindre(j, "Tombé entre deux lignes. On reprend.")
@@ -694,8 +729,7 @@ local function surveiller(j, e, dt)
 	if not pg then
 		return
 	end
-	if x > pg.lampe.x - 4 and y > pg.lampe.y - 3 and e.page <= page then
-		-- la page compte quand on l'a parcourue, pas quand on y tombe
+	if x > pg.lampe.x - 4 and y > pg.lampe.y - 3 and e.page == page and not e.finie then
 		avancerPage(j, e, page)
 	end
 	local mouille = false
@@ -835,7 +869,7 @@ local function arrive(j)
 	if joueurs[j] then
 		return
 	end
-	local e = { page = 1, max = 1, mots = {}, nbMots = 0, objets = {}, dernier = 0, eteint = 0, pluie = 0, voyage = 0, portail = 0, blanche = true }
+	local e = { page = 1, max = 1, mots = {}, nbMots = 0, objets = {}, essais = 0, finie = false, dernier = 0, eteint = 0, pluie = 0, voyage = 0, portail = 0, blanche = true }
 	joueurs[j] = e
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"

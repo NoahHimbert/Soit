@@ -47,4 +47,7 @@ local PAGES = {
 	{ titre = "Le dernier mot", pal = "silence", texte = "Le Silence t’attend. S’il volait tes mots, c’est que personne ne lui en a jamais donné.", indice = "Donne-lui un mot rien que pour lui : un nom, un ami, une chanson.", m = { { "sol", 10 }, { "perso", "silence" }, { "sol", 14 } } },
 }
 
-return { PALETTES = PALETTES, PERSOS = PERSOS, PAGES = PAGES }
+-- la scène du menu : où elle se trouve dans le monde
+local ACCUEIL = { X = -1200, Y = 0 }
+
+return { ACCUEIL = ACCUEIL, PALETTES = PALETTES, PERSOS = PERSOS, PAGES = PAGES }

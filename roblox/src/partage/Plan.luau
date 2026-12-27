@@ -8,6 +8,7 @@ local function construire(pages)
 	local x, y = 0, 0
 	table.insert(plan.sols, { x0 = -R.BLANCHE, x1 = 0, y = 0, page = 0 })
 	for i, p in pages do
+		x += R.ECART -- chaque page est un niveau à part
 		local pg = { i = i, x0 = x, y0 = y, obstacles = {} }
 		local function sol(n)
 			local d = plan.sols[#plan.sols]
@@ -78,6 +79,7 @@ local function construire(pages)
 		pg.lampe = { x = x - 2.5 * U, y = y }
 		table.insert(plan.pages, pg)
 	end
+	x += R.ECART
 	plan.fin = { x0 = x, x1 = x + 80, y = y }
 	table.insert(plan.sols, { x0 = x, x1 = x + 80, y = y, page = #pages + 1 })
 	return plan
@@ -85,11 +87,11 @@ end
 
 -- La page où se trouve x : 0 pour la page blanche, n + 1 après la fin.
 local function pageEn(plan, x)
-	if x < 0 then
+	if x < R.ECART / 2 then
 		return 0
 	end
 	for _, p in plan.pages do
-		if x < p.x1 then
+		if x < p.x1 + R.ECART / 2 then
 			return p.i
 		end
 	end

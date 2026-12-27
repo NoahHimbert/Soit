@@ -153,8 +153,17 @@ if part == 1 then -- le livre entier, d'une traite, avec une solution par page
 	vider()
 	local SOLUTIONS = { { "pont" }, { "échelle" }, { "bateau" }, { "ciseaux" }, { "éléphant" }, { "parapluie" }, { "poisson" }, { "aimant" }, { "pont", "bombe" }, { "lampe", "pont", "trampoline", "glaçon" }, { "parapluie", "guitare" }, { "canard", "fromage", "ballon de foot" }, { "arc-en-ciel" }, { "pont", "lanterne", "chien", "livre" }, { "pont", "tapis volant" }, { "fleur", "pile", "gâteau" }, { "dauphin", "chèvre" }, { "barque", "lune", "chien", "guitare" }, { "pont", "épée", "corde" }, { "livre", "cœur", "piano" } }
 	local x, y = 2, 0
+	local finie = 0
+	F.partage.Liens.Finie.journal = function(_, i) finie = i end
+	F.partage.Liens.Voyage.OnServerEvent.tirer(j, 2)
+	F.passer(0.6)
+	verifier(r.Position.X < 1, "une page fermée reste fermée")
 	for i, l in SOLUTIONS do
 		local pg = plan.pages[i]
+		F.partage.Liens.Voyage.OnServerEvent.tirer(j, i)
+		F.passer(1.1)
+		x, y = r.Position.X, r.Position.Y - 4
+		verifier(math.abs(x - pg.depart.x) < 1, "voyage vers la page " .. i)
 		local k = 1
 		local function devant() for _, o in pg.obstacles do local f = o.porte and o.porte.x1 or o.x1 if o.type == "mur" then f = o.x0 - 0.5 end if x < f then return o end end return nil end
 		while devant() do
@@ -174,11 +183,20 @@ if part == 1 then -- le livre entier, d'une traite, avec une solution par page
 			if not ok then verifier(false, "page " .. i .. " " .. o.type .. " " .. tostring(pq)) break end
 		end
 		local ok
-		ok, x, y = marcher(x, y, pg.x1 + 1)
+		ok, x, y = marcher(x, y, pg.x1 - 3)
+		F.passer(0.3)
 		verifier(ok, "fin de page " .. i)
+		verifier(finie == i, "panneau de fin de page " .. i)
 		verifier(j:GetAttribute("Max") == i + 1, "lampe " .. i .. " : " .. tostring(j:GetAttribute("Max")))
 		if rates > 8 then break end
 	end
+	F.partage.Liens.Voyage.OnServerEvent.tirer(j, #SOLUTIONS + 1)
+	F.passer(1.1)
+	verifier(r.Position.X > plan.fin.x0, "voyage vers la fin")
+	verifier(#F.partage.Liens.Collection.OnServerInvoke(j) == j:GetAttribute("Mots"), "collection")
+	F.partage.Liens.Voyage.OnServerEvent.tirer(j, "blanche")
+	F.passer(1.1)
+	verifier(r.Position.X < 0, "voyage vers la page blanche")
 	print("livre parcouru jusqu'à la page", j:GetAttribute("Max") - 1, "mots :", j:GetAttribute("Mots"))
 	-- les dangers sont bien des dangers
 	vider()

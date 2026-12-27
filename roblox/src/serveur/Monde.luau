@@ -5,7 +5,9 @@ local R = require(Partage.Reglages)
 local Pages = require(Partage.Pages)
 local Lire = require(script.Parent.Lire)
 local Objets = require(script.Parent.Objets)
+local Titre = require(script.Parent.Titre)
 local U, Z = R.U, R.LARGE
+local NB = #Pages.PAGES
 local hex, piece = Objets.hex, Objets.piece
 
 local function bloc(parent, nom, x0, x1, y0, y1, prof, couleur, solide, z)
@@ -77,7 +79,7 @@ local function figure(parent, mot, haut, x, y, z, teinte, ep)
 	return m
 end
 
-local function decor(dossier, pal, x0, x1, y, i)
+local function decor(dossier, pal, x0, x1, y, i, sansSoleil)
 	local P = Pages.PALETTES[pal]
 	bloc(dossier, "Ciel", x0, x1, y - 130, y + 190, 1, P.ciel, false, -95)
 	local alea = Random.new(i * 77 + 5)
@@ -86,7 +88,9 @@ local function decor(dossier, pal, x0, x1, y, i)
 		p.Shape = Enum.PartType.Cylinder
 		p.CastShadow = false
 	end
-	disque(x0 + (x1 - x0) * alea:NextNumber(0.3, 0.7), y + 52, 15, -90, P.soleil)
+	if not sansSoleil then
+		disque((x0 + x1) / 2 + alea:NextNumber(-25, 25), y + 40, 15, -90, P.soleil)
+	end
 	for _, c in { { P.loin, -78, 26, 40 }, { P.mi, -58, 16, 30 } } do
 		local x = x0 + 8
 		while x < x1 do
@@ -114,28 +118,55 @@ local function construire(plan)
 		h.Color = h.Color:Lerp(hex(P.sol), 0.22) -- un carton mat, pas un néon
 		h.Material = Enum.Material.Cardboard
 	end
-	-- Deux vitres invisibles : on ne sort pas du livre.
-	local x0, x1 = plan.blanche.x0, plan.fin.x1
-	for x = x0, x1, 400 do
+	-- Autour de chaque page : quatre vitres invisibles, et un peu de sol qui continue pour l'œil.
+	local function enclos(x0, x1, y0, y1, page)
 		for _, z in { -Z / 2 - 1, Z / 2 + 1 } do
-			bloc(monde, "Bord", x, math.min(x + 400, x1), -150, 500, 2, "ffffff", true, z).Transparency = 1
+			bloc(monde, "Bord", x0 - 2, x1 + 2, y0 - 60, y1 + 260, 2, "ffffff", true, z).Transparency = 1
+		end
+		local P = palette(page)
+		for _, c in { { x0 - R.MARGE, x0, y0, x0 - 1 }, { x1, x1 + R.MARGE, y1, x1 + 1 } } do
+			bloc(monde, "Bord", c[4] - 1, c[4] + 1, y0 - 60, y1 + 260, Z + 4, "ffffff", true).Transparency = 1
+			bloc(monde, "Suite", c[1], c[2], c[3] - 46, c[3] - 1, Z, P.sol).Material = Enum.Material.Cardboard
+			local h = bloc(monde, "Suite", c[1], c[2], c[3] - 1, c[3], Z + 0.6, P.herbe)
+			h.Color = h.Color:Lerp(hex(P.sol), 0.22)
+			h.Material = Enum.Material.Cardboard
 		end
 	end
-	for _, x in { x0 - 1, x1 + 1 } do
-		bloc(monde, "Bord", x - 1, x + 1, -150, 500, Z + 4, "ffffff", true).Transparency = 1
+	local x0 = plan.blanche.x0
+	enclos(x0, 0, 0, 0, 0)
+	enclos(plan.fin.x0, plan.fin.x1, plan.fin.y, plan.fin.y, NB + 1)
+
+	-- l'accueil : une scène de nuit, loin du livre, que la caméra regarde pendant le menu
+	local A = Pages.ACCUEIL
+	decor(monde, "nuit", A.X - 260, A.X + 260, A.Y, 42, true)
+	bloc(monde, "Sol", A.X - 260, A.X + 260, A.Y - 60, A.Y - 1, Z, "120a30").Material = Enum.Material.Cardboard
+	bloc(monde, "Herbe", A.X - 260, A.X + 260, A.Y - 1, A.Y, Z + 0.6, "ff8fb0").Material = Enum.Material.Cardboard
+	local lune = piece("Part", monde, Vector3.new(1.5, 56, 56), CFrame.new(A.X + 26, A.Y + 17, -40) * CFrame.Angles(0, math.rad(90), 0), hex("cfc4ff"))
+	lune.Name, lune.Shape = "Lune", Enum.PartType.Cylinder
+	local lettres = Instance.new("Model")
+	lettres.Name = "Titre"
+	local k = 46 / Titre.largeur
+	local gauche = A.X - 38
+	for _, t in Titre.triangles do
+		for _, c in { { 0, 0.9, "fff3dc" }, { -2.2, 3.4, "4a3340" } } do -- la face claire, puis l'épaisseur sombre derrière
+			Objets.triangle(lettres, Vector3.new(gauche + t[1] * k, A.Y + 0.2 + t[2] * k, c[1]), Vector3.new(gauche + t[3] * k, A.Y + 0.2 + t[4] * k, c[1]), Vector3.new(gauche + t[5] * k, A.Y + 0.2 + t[6] * k, c[1]), c[2], hex(c[3]))
+		end
 	end
+	lettres.Parent = monde
+	figure(monde, "flamme", 7, gauche + Titre.point[1] * k, A.Y + Titre.point[2] * k, 0.5, nil, 2).Name = "PointDuI"
+	figure(monde, "dragon", 14, A.X + 21, A.Y + 9, -6, "f0713a", 3).Name = "Dragon"
 
 	-- la page blanche
-	decor(monde, "blanche", x0 - 60, 0, 0, 0)
+	decor(monde, "blanche", x0 - R.MARGE, R.MARGE, 0, 0)
 	ecriteau(monde, CFrame.new(-43, 25.5, -50), 60, 10, "Soit", "241229", 130)
 	ecriteau(monde, CFrame.new(-43, 19, -50), 60, 4, "Écris un mot, et la chose apparaît.", "e8402f", 42)
 	ecriteau(monde, CFrame.new(-43, 15.8, -50), 60, 3, "Créé par Noah Himbert", "241229", 28)
-	ecriteau(monde, CFrame.new(-12, 14, -Z / 2), 24, 8, "Le livre commence ici  →", "241229", 40)
 
 	for i, pg in plan.pages do
 		local p = Pages.PAGES[i]
 		local P = Pages.PALETTES[p.pal]
-		decor(monde, p.pal, pg.x0, pg.x1, pg.y0, i)
+		decor(monde, p.pal, pg.x0 - R.MARGE, pg.x1 + R.MARGE, pg.y0, i)
+		enclos(pg.x0, pg.x1, pg.y0, pg.y1, i)
 		local clair = p.pal == "nuit"
 		ecriteau(monde, CFrame.new(pg.x0 + 20, pg.y0 + 24.4, -50), 60, 12, i .. ". " .. p.titre, clair and "fffaf0" or "241229", 78)
 
@@ -237,7 +268,7 @@ local function construire(plan)
 
 	-- la fin
 	local f = plan.fin
-	decor(monde, "aube", f.x0, f.x1 + 60, f.y, 99)
+	decor(monde, "aube", f.x0 - R.MARGE, f.x1 + R.MARGE, f.y, 99)
 	ecriteau(monde, CFrame.new(f.x0 + 40, f.y + 25.5, -50), 90, 14, "Le monde a retrouvé ses mots.", "241229", 76)
 	ecriteau(monde, CFrame.new(f.x0 + 40, f.y + 19.5, -50), 90, 8, "Merci d’avoir joué. Soit, créé par Noah Himbert.", "241229", 44)
 	return monde, vues

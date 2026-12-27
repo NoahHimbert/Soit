@@ -138,4 +138,4 @@ local function souder(m)
 	end
 end
 
-return { fabriquer = fabriquer, dessus = dessus, solides = solides, souder = souder, piece = piece, hex = hex }
+return { fabriquer = fabriquer, dessus = dessus, solides = solides, triangle = triangle, souder = souder, piece = piece, hex = hex }
