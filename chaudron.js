@@ -7,8 +7,9 @@ function chaudron(o) {
   let pot = [], sortie = null, fumee = 0, t = 0, tourne = false, occupe = false, bulles = [], couleur = '#7a55c4', vise = null, filtre = '', iNon = 0, silhouette = null;
   const cases = new Map(), dedans = m => S.mel[m] || BASES.some(b => sansAccent(b) === m), nom = m => S.mel[m] || NOMS_MEL[m] || m;
   const spec = m => Object.hasOwn(MOTS, m) ? Promise.resolve({ ...MOTS[m], img:null, cle:m, nom:nom(m) }) : o.dessinDe(m, nom(m));
+  const invente = c => S.inv[c] && S.inv[c].v === 2 ? S.inv[c] : null; // les inventions d'avant la version 2 étaient trop farfelues : on les redemande
   const trouves = () => TOUS_MEL.filter(m => S.mel[m]).length, dit = x => { $('cDit').textContent = x; };
-  function compte() { const n = trouves(), plus = Object.keys(S.mel).length - n; $('cCompte').textContent = `${n} trouvaille${n > 1 ? 's' : ''} sur ${TOUS_MEL.length}` + (plus > 0 ? `, et ${plus} inventée${plus > 1 ? 's' : ''} par Claude.` : '.'); $('cJauge').style.width = 100 * n / TOUS_MEL.length + '%'; }
+  function compte() { const n = trouves(), plus = new Set(Object.keys(S.inv).filter(invente).map(c => S.inv[c].r).filter(r => S.mel[r] && !TOUS_MEL.includes(r))).size; $('cCompte').textContent = `${n} trouvaille${n > 1 ? 's' : ''} sur ${TOUS_MEL.length}` + (plus > 0 ? `, et ${plus} inventée${plus > 1 ? 's' : ''} par Claude.` : '.'); $('cJauge').style.width = 100 * n / TOUS_MEL.length + '%'; }
   function etiquette() { $('cPot').textContent = pot.length ? `${nom(pot[0].m)} + ${pot[1] ? nom(pot[1].m) : '…'}` : 'Choisis deux choses.'; $('cVider').disabled = !pot.length || occupe; for (const [m, b] of cases) b.classList.toggle('pris', pot.some(p => p.m === m)); }
   function casier(m) {
     const li = document.createElement('li'), b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('span'); s.textContent = nom(m); b.append(c, s); li.append(b); b.onclick = () => ajouter(m); cases.set(m, b); b.dataset.m = m;
@@ -16,7 +17,7 @@ function chaudron(o) {
   }
   // on ne dessine que ce qui passe à l'écran
   const voir = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { voir.unobserve(e.target); spec(e.target.dataset.m).then(s => { if (!s) return; const im = sprite(s), c = e.target.querySelector('canvas'), z = Math.min(1, 128 / im.width, 100 / im.height); c.width = Math.max(1, im.width * z); c.height = Math.max(1, im.height * z); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); }).catch(() => {}); } }, { rootMargin:'200px' });
-  function etagere() { cases.clear(); $('cListe').replaceChildren(...[...Object.keys(S.mel).reverse(), ...BASES.map(b => sansAccent(b))].map(casier)); chercher(); }
+  function etagere() { cases.clear(); $('cListe').replaceChildren(...[...Object.keys(S.mel).reverse().filter(m => !BASES.some(b => sansAccent(b) === m)), ...BASES.map(b => sansAccent(b))].map(casier)); chercher(); }
   function chercher() { const f = sansAccent(filtre); let n = 0; for (const [m, b] of cases) { const v = !f || m.includes(f); b.parentNode.hidden = !v; n += v; } $('cRien').hidden = n > 0; }
   function ajouter(m) {
     o.audio(); if (occupe) return; if (sortie) { sortie = null; $('cJouer').hidden = true; } silhouette = null; if (pot.length === 0) dit('');
@@ -24,8 +25,8 @@ function chaudron(o) {
     if (pot.length === 2) { occupe = true; etiquette(); setTimeout(melanger, DOUX ? 250 : 900); }
   }
   async function melanger() {
-    const a = pot[0].m, b = pot[1].m, c = [a, b].sort().join('+'); let r = Object.hasOwn(MEL, c) ? { r:MEL[c].r, dit:MEL[c].dit } : S.inv[c] || null;
-    if (!r && o.claude()) { dit('Claude goûte le mélange…'); try { r = await o.imaginer(nom(a), nom(b)); if (r) { S.inv[c] = r; const q = Object.keys(S.inv); if (q.length > 400) delete S.inv[q[0]]; } } catch { r = null; } }
+    const a = pot[0].m, b = pot[1].m, c = [a, b].sort().join('+'); let r = Object.hasOwn(MEL, c) ? { r:MEL[c].r, dit:MEL[c].dit } : invente(c);
+    if (!r && o.claude()) { dit('Claude goûte le mélange…'); try { r = await o.imaginer(nom(a), nom(b)); if (r) { r.v = 2; S.inv[c] = r; const q = Object.keys(S.inv); if (q.length > 400) delete S.inv[q[0]]; } } catch { r = null; } }
     if (!r) { fumee = 60; o.son('non'); dit(NON[iNon++ % NON.length]); return fin(); }
     const neuf = !dedans(r.r); if (neuf) S.mel[r.r] = String(r.n || NOMS_MEL[r.r] || r.r).slice(0, 40); let s = null; try { s = await spec(r.r); } catch {}
     sortie = { m:r.r, im:s && sprite(s), s, t:0, neuf }; for (let i = 0; i < 26; i++) bulles.push({ x:BX + (Math.random() - .5) * 170, y:BY, vx:(Math.random() - .5) * 5, vy:-3 - Math.random() * 5, r:3 + Math.random() * 7, t:40 + Math.random() * 30, c:['#ffcc2e', '#fffaf0', couleur][i % 3] });
@@ -70,5 +71,5 @@ function chaudron(o) {
   function reveiller() { if (!tourne) { tourne = true; requestAnimationFrame(boucle); } }
   $('cIndice').onclick = indice; $('cVider').onclick = () => { if (!occupe) { pot = []; etiquette(); dit(''); } }; $('cCherche').oninput = e => { filtre = e.target.value; chercher(); };
   $('cJouer').onclick = () => sortie && sortie.s && o.jouer({ ...sortie.s, cle:sortie.m, nom:nom(sortie.m) });
-  return { ouvrir() { pot = []; sortie = silhouette = null; occupe = false; $('cJouer').hidden = $('cGain').hidden = true; filtre = $('cCherche').value = ''; dit(trouves() ? '' : 'Six choses pour commencer. Tout le reste du monde est dedans.'); etagere(); compte(); etiquette(); reveiller(); }, trouves, ajouter };
+  return { ouvrir() { pot = []; sortie = silhouette = null; occupe = false; $('cJouer').hidden = $('cGain').hidden = true; filtre = $('cCherche').value = ''; dit(trouves() ? '' : 'Sept choses pour commencer. Tout le reste du monde est dedans.'); etagere(); compte(); etiquette(); reveiller(); }, trouves, ajouter };
 }
