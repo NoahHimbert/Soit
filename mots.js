@@ -1,3 +1,4 @@
+// Soit. Créé par Noah Himbert. © 2026, tous droits réservés.
 // Le dictionnaire de base. Chaque mot : synonymes, largeur, hauteur (1 = la taille de Braise),
 // matière, pouvoirs, étiquettes, dessin. Dessin dans une boîte 0-100 × 0-100 (y vers le bas) :
 // r x y l h couleur | o cx cy rx ry couleur | p x,y x,y ... couleur | l x,y x,y ... épaisseur couleur
@@ -117,18 +118,30 @@ const VIDES = new Set('un une des le la les l d du de en a au aux et tres vraime
 const sansAccent = s => s.toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const singulier = t => MOTS[t] ? t : MOTS[t.replace(/[sx]$/,'')] ? t.replace(/[sx]$/,'') : MOTS[t.replace(/aux$/,'al')] ? t.replace(/aux$/,'al') : t;
 
+function ecart(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; let v = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = v[0]; v[0] = i; for (let j = 1; j <= b.length; j++) { const q = v[j]; v[j] = Math.min(v[j] + 1, v[j - 1] + 1, p + (a[i - 1] !== b[j - 1])); p = q; } } return v[b.length]; }
+// une lettre en trop, en moins, changée, ou deux lettres inversées
+function uneFaute(a, b) {
+  if (a === b) return true; let i = 0; while (i < a.length && a[i] === b[i]) i++; let x = a.length - 1, y = b.length - 1; while (x >= i && y >= i && a[x] === b[y]) { x--; y--; }
+  const p = x - i + 1, q = y - i + 1; return p + q <= 1 || (p === 1 && q === 1) || (p === 2 && q === 2 && a[i] === b[i + 1] && a[i + 1] === b[i]);
+}
 // Renvoie { spec, sur } : sur = tous les mots ont été compris.
 function lireMot(texte) {
   const cle = sansAccent(texte).replace(/^soit /,'').replace(/^(un|une|des|le|la|les|l|du|de la) /,'');
   if (!cle) return null;
   const t = cle.split(' ');
   let base = null, i0 = 0, n = 0;
-  for (let i = 0; i < t.length && !base; i++) for (let k = Math.min(4, t.length - i); k > 0; k--) {
+  for (let i = 0; i < t.length && !base; i++) for (let k = Math.min(5, t.length - i); k > 0; k--) {
     const g = k === 1 ? singulier(t[i]) : t.slice(i, i + k).join(' ');
     // « grand en or » : une matière précédée de « en » n'est pas le nom
-    if (Object.hasOwn(MOTS, g) && !(k === 1 && i > 0 && t[i-1] === 'en')) { base = MOTS[g]; i0 = i; n = k; break; }
+    if (Object.hasOwn(MOTS, g) && !VIDES.has(g) && !(k === 1 && i > 0 && t[i-1] === 'en')) { base = MOTS[g]; i0 = i; n = k; break; }
   }
-  if (!base) return { cle, spec:null, sur:false };
+  if (!base) { // une seule faute de frappe : on corrige
+    const c = cle.length > 4 && Object.keys(MOTS).find(n => n[0] === cle[0] && Math.abs(n.length - cle.length) < 2 && uneFaute(n, cle));
+    if (!c) { // deux fautes dans un mot long : on propose, mais Claude passe d'abord s'il est là
+      const e = cle.length > 6 && Object.keys(MOTS).find(n => n.length > 6 && n[0] === cle[0] && ecart(n, cle) < 3); return e ? { cle, sur:false, spec:{ ...MOTS[e], pouv:[...MOTS[e].pouv], tags:[...MOTS[e].tags], cle, nom:e } } : { cle, spec:null, sur:false };
+    }
+    return { cle:c, sur:!MOTS[c].approx, spec:{ ...MOTS[c], pouv:[...MOTS[c].pouv], tags:[...MOTS[c].tags], cle:c, nom:MOTS[c].nom === c || c.length < 20 ? c : MOTS[c].nom } };
+  }
   const s = { ...base, pouv:[...base.pouv], tags:[...base.tags], nom:texte.trim().replace(/^soit\s+/i,''), cle };
   let sur = !base.approx, e = 1;
   t.forEach((m, i) => {

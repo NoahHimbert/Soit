@@ -1,3 +1,4 @@
+// Soit. Créé par Noah Himbert. © 2026, tous droits réservés.
 // La garde-robe de Braise : couleurs, chapeaux, traînées. Tout se gagne en jouant.
 // cond : [compteur, nombre], voir compteurs() dans jeu.js
 const COULEURS = {
@@ -9,6 +10,7 @@ const COULEURS = {
   encre:{ nom:'Encre', c:['#2a2033','#5d4c74','#cfc2de'], cond:['gouttes',60] },
   givre:{ nom:'Givre', c:['#63c4dc','#b5ecf7','#ffffff'], cond:['succ',4] },
   or:{ nom:'Or pur', c:['#cf8400','#ffc42e','#fff8cf'], cond:['ors',10] },
+  lave:{ nom:'Lave', c:['#33101f','#ff5a2a','#ffe26a'], cond:['page',38] },
   arc:{ nom:'Arc-en-ciel', c:['arc'], cond:['lettres',20] }
 };
 const CHAPEAUX = {
@@ -25,6 +27,10 @@ const CHAPEAUX = {
   nuage:{ nom:'Petit Cumulus', w:2, h:1.1, y:-48, src:'c 1,8 2,4 6,3.5 9,0.5 14,2 16,5 19.5,7 17,10.5 10,10 4,11 #e3ebfa', cond:['page',24] },
   oreilles:{ nom:'Oreilles de Brume', w:1.8, h:1, y:-28, src:'=c 1,10 1,0 1,0 7,5 7.5,9 #7b86a0;=c 17,10 17,0 17,0 11,5 10.5,9 #7b86a0;c 1,10 9,7 17,10 #7b86a0;-p 2.3,7.5 2.3,3 5,6 p;-p 15.7,7.5 15.7,3 13,6 p', cond:['page',25] },
   silence:{ nom:'Mini Silence', w:1.4, h:1.5, y:-36, src:'c 1,15 0.5,8 3,2 7,0 11,2 13.5,8 13,15 13,15 10,13.5 7,15 4,13.5 #ffffff;* 5 6.5 1 n;* 9 6.5 1 n;-l 6,9.5 8,9.5 .5 n', cond:['page',26] },
+  heaume:{ nom:'Heaume', w:1.6, h:1.6, y:-26, src:'=c 7,4 5,1 9,0 13,2 9,4.5 r;c 1,16 1.5,8 4,4 8,3 12,4 14.5,8 15,16 #a9b2c4;-p 1.2,10.5 15,10.5 15,12.5 1.2,12.5 #6d7488', cond:['page',29] },
+  gribouille:{ nom:'Gribouillis', w:1.8, h:1.2, y:-33, src:'=k 2,10 6,1 9,11 12,1 16,10 3,5 15,4 4,9 14,9 1 n;o 9 8 1 1 n', cond:['page',33] },
+  capuchon:{ nom:'Capuchon rouge', w:1.4, h:1.7, y:-30, src:'c 2,16 2,4 4,1 7,0 10,1 12,4 12,16 #d8261c;-r 1.8 13 10.4 2 #8f120b;=r 11.5 4 1.8 9 g;-r 4 3 1.4 8 #ff8a7a', cond:['page',39] },
+  laurier:{ nom:'Laurier de l’arène', w:2, h:.9, y:-31, src:'=c 10,8 4,8 0,4 1,0 3,4 7,6 v;=c 10,8 16,8 20,4 19,0 17,4 13,6 v;* 10 7.5 1.2 j', cond:['arene',5] },
   aureole:{ nom:'Auréole', w:1.7, h:.6, y:-54, src:'o 8.5 3 8 2.6 j;-o 8.5 3 5.5 1.3 #fff6cf', cond:['succ',15] }
 };
 const TRAINEES = {
@@ -32,7 +38,7 @@ const TRAINEES = {
   etincelles:{ nom:'Étincelles', cond:['ors',3] }, virgules:{ nom:'Virgules', cond:['jours',3] }, bulles:{ nom:'Bulles', cond:['page',14] },
   alphabet:{ nom:'Alphabet', cond:['lettres',8] }, coeurs:{ nom:'Cœurs', cond:['histoires',7] }, etoiles:{ nom:'Étoiles', cond:['sansfin',10] }
 };
-const CONDS = { gouttes:n => `${n} gouttes`, succ:n => `${n} découvertes`, ors:n => `${n} médailles d’or`, lettres:n => `${n} lettres perdues`, jours:n => n > 1 ? `${n} pages du jour` : 'Une page du jour', mots:n => `${n} mots dans la collection`, page:n => `Réussir la page ${n + 1}`, sansfin:n => `${n} pages en mode Sans fin`, histoires:n => `Aider les ${n} personnages` };
+const CONDS = { gouttes:n => `${n} gouttes`, succ:n => `${n} découvertes`, ors:n => `${n} médailles d’or`, lettres:n => `${n} lettres perdues`, jours:n => n > 1 ? `${n} pages du jour` : 'Une page du jour', arene:n => `${n} vagues dans l’arène`, mots:n => `${n} mots dans la collection`, page:n => `Réussir la page ${n + 1}`, sansfin:n => `${n} pages en mode Sans fin`, histoires:n => `Aider les ${n} personnages` };
 for (const k in CHAPEAUX) { const c = CHAPEAUX[k]; if (c.src) c.spec = { nom:c.nom, w:c.w, h:c.h, mat:'tissu', pouv:[], tags:['vivant'], dessin:tracer(c.w, c.h, c.src) }; }
 // une phrase est cachée dans les vingt premières pages, une lettre par page
 const PHRASE = 'TOUTCOMMENCEPARUNMOT', PHRASE_MOTS = ['TOUT','COMMENCE','PAR','UN','MOT'];

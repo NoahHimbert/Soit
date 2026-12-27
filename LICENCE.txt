@@ -1,0 +1,13 @@
+SOIT
+Créé par Noah Himbert. © 2026, tous droits réservés.
+
+Tu peux jouer au jeu et partager son adresse librement.
+Sans accord écrit de Noah Himbert, il est interdit de copier, modifier, republier
+ou vendre le jeu, son code, ses textes ou ses dessins.
+
+Jeu réalisé avec l'aide de Claude (Anthropic).
+
+Éléments d'autres auteurs, sous leur propre licence :
+- matter-js 0.20.0, de Liam Brummitt : licence MIT
+- Police Abril Fatface, de TypeTogether : SIL Open Font License
+- Police Familjen Grotesk, de Familjen STHLM : SIL Open Font License

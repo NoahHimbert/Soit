@@ -1,3 +1,4 @@
+// Soit. Créé par Noah Himbert. © 2026, tous droits réservés.
 // Les animaux, dessinés à la main. Repère : 10 = la taille de Braise, tournés vers la droite.
 // c points... couleur : forme courbe fermée (un point doublé fait un angle) | k points... épaisseur couleur : trait courbe
 // @ x y r : œil | * x y r couleur : pastille | « = » devant : silhouette sans collision | « - » : détail
@@ -8,7 +9,7 @@ function tracer(w, h, src) {
     const m = t.split(/\s+/), f = m.shift(), n = m.map(Number);
     if (f === '@') { const [x, y, r] = n; out.push(`-o ${X(x)} ${Y(y)} ${X(r)} ${Y(r)} w`, `-o ${X(x + r * .25)} ${Y(y + r * .05)} ${X(r * .62)} ${Y(r * .7)} n`, `-o ${X(x + r * .5)} ${Y(y - r * .3)} ${X(r * .22)} ${Y(r * .22)} w`); }
     else if (f === '*') out.push(`-o ${X(n[0])} ${Y(n[1])} ${X(n[2])} ${Y(n[2])} ${m[3]}`);
-    else if (f === 'r') out.push(`${pre}r ${X(n[0])} ${Y(n[1])} ${X(n[2])} ${Y(n[3])} ${m[4]}`);
+    else if (f === 'r') out.push(`${pre}r ${X(n[0])} ${Y(n[1])} ${X(n[2])} ${Y(n[3])} ${m[4]}${m[5] ? ' ' + +(m[5] * 10 / Math.min(w, h)).toFixed(1) : ''}`);
     else if (f === 'o') out.push(`${pre}o ${X(n[0])} ${Y(n[1])} ${X(n[2])} ${Y(n[3])} ${m[4]}`);
     else if (f === 'k' || f === 'l') { const c = m.pop(), e = m.pop(); out.push(`${pre || '-'}${f} ${m.map(p => p.split(',').map(Number)).map(([x, y]) => X(x) + ',' + Y(y)).join(' ')} ${+(e / Math.min(w, h) * 10).toFixed(2)} ${c}`); }
     else { const c = m.pop(); out.push(`${pre}${f} ${m.map(p => p.split(',').map(Number)).map(([x, y]) => X(x) + ',' + Y(y)).join(' ')} ${c}`); }

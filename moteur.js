@@ -1,3 +1,4 @@
+// Soit. Créé par Noah Himbert. © 2026, tous droits réservés.
 // Le monde : construction d'une page, physique, pouvoirs, dessin.
 const { Engine, Bodies, Body, Composite, Query, Vertices } = Matter;
 const U = 40, HW = .74 * U, HH = .92 * U, MAXOBJ = 6, CHAIR = 0x0002, TERRE = 0x0001, LIBRE = 0x0004, PASSE = 0x0008;
@@ -5,7 +6,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b
 const DOUX = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let M = null;                       // le monde courant
 const T = { g:0, d:0, h:0, b:0 };   // touches tenues
-const ev = { lettre(){}, perso(){}, succ(){}, son(){}, dire(){}, fin(){}, mort(){} };
+const ev = { vaincu(){}, vagueFinie(){}, lettre(){}, perso(){}, succ(){}, son(){}, dire(){}, fin(){}, mort(){} };
 
 /* ---------- objets ---------- */
 function chemin(p, w, h) {
@@ -46,6 +47,7 @@ function sprite(s) {
     pose(calque(-Math.min(w, h) * .09, 't'), .3); pose(calque(2.6, '#fff'), .45);
     c.m = m; c.R = R; return s.img = c;
   }
+  for (const p of parts) if (p.f === 'k' && p.bord) { g.strokeStyle = ENCRE; g.lineWidth = Math.max(1.6, p.ep / 100 * Math.min(w, h)) + 5; g.stroke(chemin(p, w, h)); }
   for (const p of parts) if (p.f !== 'l' && p.f !== 'k' && (!p.decor || p.bord)) { const q = chemin(p, w, h); g.strokeStyle = ENCRE; g.lineWidth = 6; g.stroke(q); }
   for (const p of parts) {
     const q = chemin(p, w, h);
@@ -101,8 +103,8 @@ function corps(s, x, y, a = 0) {
 /* ---------- construction ---------- */
 function monde(page) {
   const eng = Engine.create({ positionIterations:12, velocityIterations:10 });
-  eng.gravity.y = 1;
-  const w = { page, eng, pal:PALETTES[page.pal], obj:[], sols:[], eaux:[], pluies:[], plaques:[], portes:[], ronces:[], rocs:[], betes:[], cles:[], retours:[], plafs:[], lampe:null, feux:[], part:[], t:0, morts:0, mots:[], cam:{ x:0, y:0 }, secousse:0, chaleur:1, silence:null, tint:0, jeu:'libre' };
+  eng.gravity.y = page.gravite || 1;
+  const w = { page, eng, pal:PALETTES[page.pal], obj:[], sols:[], eaux:[], pluies:[], plaques:[], portes:[], ronces:[], rocs:[], betes:[], cles:[], retours:[], plafs:[], lampe:null, feux:[], part:[], t:0, morts:0, mots:[], cam:{ x:0, y:0 }, secousse:0, chaleur:1, silence:null, tint:0, jeu:'libre', enn:[], proj:[], arenes:[], laves:[], g0:.278 * (page.gravite || 1), souffle:0 };
   let x = 0, y = 0;
   const bloc = (x0, y0, x1, y1, o = {}) => { const b = Bodies.rectangle((x0 + x1) / 2 * U, (y0 + y1) / 2 * U, (x1 - x0) * U, (y1 - y0) * U, { isStatic:true, friction:.8, collisionFilter:{ group:0, category:TERRE, mask:LIBRE | PASSE | CHAIR } }); Composite.add(eng.world, b); return Object.assign(b, o); };
   const sol = n => { const d = w.sols.at(-1); if (d && d.x1 === x && d.y === y) d.x1 += n; else w.sols.push({ x0:x, x1:x + n, y }); x += n; };
@@ -121,6 +123,8 @@ function monde(page) {
     else if (t === 'cle') { sol(4); w.sols.push({ x0:x, x1:x + 2.6, y:y - 5.2, flot:.7 }); w.cles.push({ x:x + 1.3, y:y - 5.9 }); sol(9); const p = { x0:x, x1:x + .9, y0:y - 3.6, y, o:0, serrure:true }; w.portes.push(p); plafond(x - .8, x + 1.7, y - 3.6); sol(.9); sol(1); }
     else if (t === 'noyee') { w.eaux.push({ x0:x, x1:x + a, y:y + .55, fond:y + 5, gel:0 }); w.cles.push({ x:x + a / 2, y:y + 4.6 }); const y1 = y; y += 5; sol(a); w.sols.at(-1).noye = 1; y = y1; sol(5); w.portes.push({ x0:x, x1:x + .9, y0:y - 3.6, y, o:0, serrure:true }); plafond(x - .8, x + 1.7, y - 3.6); sol(.9); sol(1); }
     else if (t === 'bete') { sol(2); w.betes.push({ qui:a, veut:b.split(' '), dit:c, x0:x, x1:x + (a === 'chat' ? 4.6 : 3.8), y, h:a === 'chat' ? 3 : 4.6, part:0 }); const B = w.betes.at(-1); plafond(x, B.x1, y - B.h - .1); sol(B.x1 - x); sol(1); }
+    else if (t === 'lave') { w.laves.push({ x0:x, x1:x + a, y:y + .5, fond:y + 2.6 }); const y1 = y; y += 2.6; sol(a); w.sols.at(-1).noye = 1; y = y1; }
+    else if (t === 'combat') { const la = page.arene ? 20 : 13, z = { x0:x + 1.2, x1:x + la - .8, y }; w.arenes.push(z); sol(la); sol(1); w.portes.push({ x0:x, x1:x + .9, y0:y - 3.6, y, o:0, arene:z }); plafond(x - .8, x + 1.7, y - 3.6); sol(.9); sol(1); vague(w, z, a); }
     else if (t === 'perso') { sol(2); const d = typeof a === 'string' ? HISTOIRES[a] : a; w.betes.push({ qui:'perso', perso:d, veut:[], dit:d.dit, bulle:d.dit, touche:[], rate:0, x0:x, x1:x + 4, y, h:4.7, part:0, conf:0, emo:d.emo || 'triste', hist:[] }); plafond(x, x + 4, y - 4.8); sol(4); sol(1); }
     if (t !== 'sol' && t !== 'mur') w.retours.at(-1).fin = x0;
   }
@@ -145,7 +149,7 @@ function monde(page) {
   w.cam.x = w.h.position.x; w.cam.y = w.h.position.y;
   return w;
 }
-const solides = w => w.eng.world.bodies.filter(b => b !== w.h && b.parts && !(w.porte && w.porte.b === b) && !b.cle && !(b.obj && (b.obj.P('grimpe') || b.obj.P('portail') || b.obj.P('glisse') || b.obj.passe)));
+const solides = w => w.eng.world.bodies.filter(b => b !== w.h && !b.ennemi && b.parts && !(w.porte && w.porte.b === b) && !b.cle && !(b.obj && (b.obj.P('grimpe') || b.obj.P('portail') || b.obj.P('glisse') || b.obj.passe)));
 const touche = (w, sonde, x, y, l) => { Body.setPosition(sonde, { x, y }); return Query.collides(sonde, l || solides(w)); };
 const boites = (a, b) => a.min.x < b.max.x && a.max.x > b.min.x && a.min.y < b.max.y && a.max.y > b.min.y;
 const zone = (r, m = 0) => ({ min:{ x:(r.x0 - m) * U, y:((r.y0 ?? r.y - r.h) - m) * U }, max:{ x:(r.x1 + m) * U, y:(r.y + m) * U } });
@@ -180,7 +184,7 @@ function renaitre(w) {
   Body.setPosition(w.h, { x:r.x * U, y }); Body.setVelocity(w.h, { x:0, y:0 });
   for (const o of [...w.obj]) if (o.b.isStatic !== true && boites(o.b.bounds, w.h.bounds)) oter(w, o);
   for (const k of w.cles) if (!k.prise && k.b.position.y > (w.retours[0].y + 14) * U) { Body.setPosition(k.b, { x:k.x * U, y:k.y * U }); Body.setVelocity(k.b, { x:0, y:0 }); }
-  w.chaleur = 1; w.jeu = 'libre'; eclats(w, r.x * U, y, 12, ['#ffcc2e', '#fffaf0'], 3);
+  reposerEnnemis(w); w.chaleur = 1; w.jeu = 'libre'; eclats(w, r.x * U, y, 12, ['#ffcc2e', '#fffaf0'], 3);
 }
 const selle = o => { const y = dessus(o.b, o.b.position.x); return (y < Infinity ? y : o.b.bounds.min.y) + Math.min(10, o.h * .15); }; // là où l'on s'assoit
 function descendre(w) {
@@ -254,16 +258,21 @@ function bouger(w) {
   const h = w.h, v = Body.getVelocity(h), dx = T.d - T.g;
   if (dx) w.dir = dx;
   if (w.silence && dx) w.silence.on = true;
+  if (w.page.vent) { // des rafales, trois secondes sur cinq et demie
+    const c = w.t % 330, f = c > 150 ? Math.min(1, (c - 150) / 20, (330 - c) / 14) : 0, y = h.position.y, abri = w.obj.some(o => o !== w.porte && o.poids >= 2 && o.b.bounds.min.x > h.position.x - 6 && o.b.bounds.min.x < h.position.x + 4.5 * U && o.b.bounds.min.y < y - 4 && o.b.bounds.max.y > y - 10);
+    w.rafale = f; w.souffle = -5.4 * f * (abri ? .06 : 1); if (c === 150) ev.son('rafale'); if (f > .2 && w.t % 2 === 0) w.part.push({ x:h.position.x + (Math.random() * 1.6 - .2) * 11 * U, y:y + (Math.random() - .7) * 8 * U, vx:-15 * f, vy:0, c:'#fffaf0', r:2.2, t:40, g:0 });
+    if (f) for (const o of w.obj) if (!o.b.isStatic && o !== w.porte && o.poids < 2.5) { const q = Body.getVelocity(o.b); Body.setVelocity(o.b, { x:Math.max(-7, q.x - .5 * f), y:q.y }); }
+  }
   const o = w.monture; if (h.position.y < -14 * U) ev.succ('haut');
   if (o && o.P('glisse')) return glisser(w, o);
   if (o) {
     const b = o.b, vb = Body.getVelocity(b), eau = dansEau(w, b.position.x, b.bounds.max.y - 4); let vx = vb.x, vy = vb.y;
     if (o.P('vole') && o.carb > 0) {
-      if (T.h || T.b || dx) { o.carb--; } vx = lerp(vx, dx * 5, .1); vy = lerp(vy, T.h ? -4 : T.b ? 4 : 0, .14) - .278;
+      if (T.h || T.b || dx) { o.carb--; } vx = lerp(vx, dx * 5, .1); vy = lerp(vy, T.h ? -4 : T.b ? 4 : 0, .14) - w.g0;
       if (w.t % 5 === 0 && (T.h || dx)) eclats(w, b.position.x, b.bounds.max.y, 1, ['#fffaf0'], 1, 0);
       if (o.carb === 0) ev.dire('Plus de carburant.');
     } else if (o.P('vole')) { vx = lerp(vx, dx * 2.5, .05); vy = Math.min(vy, 2.2); }
-    else if (o.P('plonge') && eau) { vx = lerp(vx, dx * 4, .07); vy = lerp(vy, T.b ? 3.2 : T.h && b.position.y > eau.y * U ? -3.2 : 0, .12) - .278; if ((T.b || dx) && w.t % 9 === 0) eclats(w, b.position.x - w.dir * o.w * .4, b.position.y, 1, ['#d6f6fb'], 1, -.05); }
+    else if (o.P('plonge') && eau) { vx = lerp(vx, dx * 4, .07); vy = lerp(vy, T.b ? 3.2 : T.h && b.position.y > eau.y * U ? -3.2 : 0, .12) - w.g0; if ((T.b || dx) && w.t % 9 === 0) eclats(w, b.position.x - w.dir * o.w * .4, b.position.y, 1, ['#d6f6fb'], 1, -.05); }
     else if (o.P('nage') && eau) vx = lerp(vx, dx * 4, .06);
     else if (o.P('roule')) { vx = lerp(vx, dx * 5.5, .1); if (T.h && touche(w, w.pied, b.position.x, b.bounds.max.y + 3, solides(w).filter(k => k !== b)).length) vy = -7; }
     else vx = lerp(vx, dx * 1.2, .08);
@@ -283,11 +292,16 @@ function bouger(w) {
   if (w.grimpe) {
     if (sol && T.b) w.grimpe = false;
     if (dx && !T.h && !T.b && w.saut > 0) { w.grimpe = false; }
-    Body.setVelocity(h, { x:dx * 2.2, y:T.h ? -3.6 : T.b ? 3.6 : -.278 }); w.marche += .15 * (T.h || T.b); return;
+    Body.setVelocity(h, { x:dx * 2.2, y:T.h ? -3.6 : T.b ? 3.6 : -w.g0 }); w.marche += .15 * (T.h || T.b); return;
   }
   let sousV = 0; for (const b of so) if (!b.isStatic) sousV = Body.getVelocity(b).x;
   const glace = so.some(b => b.glace || (b.obj && b.obj.s.mat === 'glace'));
-  let vx = lerp(v.x, dx * 3.5 + sousV, sol ? (glace ? .05 : .28) : .14), vy = v.y;
+  const la = w.laves.find(l => h.position.x > l.x0 * U && h.position.x < l.x1 * U && h.bounds.max.y > l.y * U + 6);
+  if (la) { // nager dans la lave
+    if (!w.bain) { w.bain = 1; ev.dire('Ah. Mais oui. Tu es une flamme.'); ev.succ('lave'); ev.son('feu'); } w.chaleur = 1; const surf = h.position.y < la.y * U + 14; if (w.saut && surf) { w.saut = 0; Body.setVelocity(h, { x:v.x, y:-6.8 }); ev.son('saut'); return; }
+    if (w.t % 5 === 0) eclats(w, h.position.x, la.y * U, 1, ['#ffcc2e', '#ff6a2b'], 2, -.03); Body.setVelocity(h, { x:lerp(v.x, dx * 3.2, .12), y:lerp(v.y, h.position.y > la.y * U + 6 ? -1.8 : .5, .14) - w.g0 }); w.marche += Math.abs(v.x) * .04; return;
+  }
+  let vx = lerp(v.x, dx * 3.5 + sousV + w.souffle, sol ? (glace ? .05 : .28) : .14), vy = v.y;
   if (w.saut > 0) w.saut--; if (w.coyote > 0 && !sol) w.coyote--;
   if (w.saut && w.coyote) { vy = -6.5; w.saut = w.coyote = 0; w.sol = false; ev.son('saut'); }
   if (!T.h && vy < -3 && !w.ressort) vy *= .86; if (vy > -3) w.ressort = 0;
@@ -296,7 +310,7 @@ function bouger(w) {
   if (dx && sol) { const av = h.position.x + dx * (HW / 2 + 4); if (touche(w, w.bas, av, h.bounds.max.y - 7, l).length && !touche(w, w.genou, av, h.bounds.max.y - HH * .72, l).length) { Body.setPosition(h, { x:h.position.x + dx, y:h.position.y - 6 }); vy = Math.min(vy, 0); } }
   const p = w.porte; w.plane = false;
   if (p) {
-    if (p.P && p.P('ballon')) { vy = lerp(vy, T.b ? 2.5 : -2.8, .12) - .278; }
+    if (p.P && p.P('ballon')) { vy = lerp(vy, T.b ? 2.5 : -2.8, .12) - w.g0; }
     else if (p.P && p.P('abri') && vy > 1.6) { vy = 1.6; w.plane = true; }
   }
   Body.setVelocity(h, { x:vx, y:Math.min(vy, 13) });
@@ -310,7 +324,7 @@ function bouger(w) {
 /* ---------- pouvoirs et obstacles ---------- */
 const bruler = (w, r) => { if (!r.feu) { r.feu = 80; ev.son('feu'); } };
 function exploser(w, o) {
-  const p = { ...o.b.position }, R = 4.2 * U; for (const k of w.obj) if (k !== o && k.meche > 9 && dist(k.b.position, p) < R * 1.3) { k.meche = 9; ev.succ('boum'); } oter(w, o, ['#ff6a2b', '#ffcc2e', ENCRE]); eclats(w, p.x, p.y, 50, ['#ff6a2b', '#ffcc2e', '#fffaf0', ENCRE], 11); w.secousse = 16; ev.son('boum'); w.flash = { ...p, t:14 };
+  const p = { ...o.b.position }, R = 4.2 * U; for (const k of w.obj) if (k !== o && k.meche > 9 && dist(k.b.position, p) < R * 1.3) { k.meche = 9; ev.succ('boum'); } oter(w, o, ['#ff6a2b', '#ffcc2e', ENCRE]); eclats(w, p.x, p.y, 50, ['#ff6a2b', '#ffcc2e', '#fffaf0', ENCRE], 11); w.secousse = 16; ev.son('boum'); w.flash = { ...p, t:14 }; boumEnnemis(w, p, R);
   for (const r of w.rocs) if (!r.casse && dist(p, { x:clamp(p.x, r.x0 * U, r.x1 * U), y:clamp(p.y, r.y0 * U, r.y * U) }) < R) casser(w, r);
   for (const r of w.ronces) if (!r.casse && dist(p, { x:clamp(p.x, r.x0 * U, r.x1 * U), y:clamp(p.y, r.y0 * U, r.y * U) }) < R) bruler(w, r);
   for (const b of w.betes) if (!b.perso && !b.ok && Math.abs(p.x - (b.x0 + b.x1) / 2 * U) < R * 1.6) partir(w, b, 'Aah !');
@@ -339,7 +353,7 @@ function pouvoirs(w) {
     for (const e of w.eaux) if (!e.gel && b.bounds.max.y > e.y * U && b.position.x > e.x0 * U && b.position.x < e.x1 * U && !b.isStatic) {
       const f = clamp((b.bounds.max.y - e.y * U) / (b.bounds.max.y - b.bounds.min.y), 0, 1), v = Body.getVelocity(b), flotte = o.P('nage') || MATIERES[o.s.mat].d < 1;
       const port = o === w.monture && o.P('plonge') ? 0 : flotte ? (o.P('nage') ? 3.2 : 1 / Math.max(.35, MATIERES[o.s.mat].d) * 1.25) : .55;
-      Body.setVelocity(b, { x:v.x * .97, y:v.y * .93 - .278 * f * port }); Body.setAngularVelocity(b, Body.getAngularVelocity(b) * .92 - (flotte ? Math.sin(b.angle) * .006 : 0));
+      Body.setVelocity(b, { x:v.x * .97, y:v.y * .93 - w.g0 * f * port }); Body.setAngularVelocity(b, Body.getAngularVelocity(b) * .92 - (flotte ? Math.sin(b.angle) * .006 : 0));
       if (!o.mouille) { o.mouille = 1; ev.son('plouf'); eclats(w, b.position.x, e.y * U, 18, [w.pal.eau, '#fffaf0'], 6); }
       if (o.P('froid')) { e.gel = 1; ev.succ('gel'); e.b = Bodies.rectangle((e.x0 + e.x1) / 2 * U, (e.y + .3) * U, (e.x1 - e.x0) * U, .6 * U, { isStatic:true, friction:.02, collisionFilter:{ group:0, category:TERRE, mask:LIBRE | PASSE | CHAIR } }); e.b.glace = 1; Composite.add(w.eng.world, e.b); ev.son('gel'); for (const k of w.obj) if (boites(k.b.bounds, e.b.bounds) && !k.b.isStatic) { Body.setPosition(k.b, { x:k.b.position.x, y:k.b.position.y - (k.b.bounds.max.y - e.y * U) - 1 }); } }
       else if (o.s.mat === 'feu') { oter(w, o, ['#fffaf0']); break; }
@@ -354,7 +368,7 @@ function pouvoirs(w) {
     for (const r of w.ronces) if (!r.casse && !r.feu && boites(z, zone(r))) { if (o.P('feu')) bruler(w, r); else if (o.P('coupe')) { r.casse = true; Composite.remove(w.eng.world, r.b); ev.son('coupe'); for (let i = 0; i < 5; i++) eclats(w, lerp(r.x0, r.x1, Math.random()) * U, lerp(r.y0, r.y, i / 5) * U, 8, ['#43a85f', '#1f6e46'], 4); } }
     const vit = Body.getSpeed(b);
     for (const r of w.rocs) if (!r.casse && boites(z, zone(r)) && (o.P('perce') || o.poids * Math.max(vit, o.v0 || 0) > 24)) casser(w, r);
-    o.v0 = vit; o.vyp = Body.getVelocity(b).y;
+    o.v1 = o.v0; o.v0 = vit; o.vyp = Body.getVelocity(b).y;
     for (const t of w.betes) if (t.perso && !t.ok && !o.montre && o.ne > 45 && boites(b.bounds, zone(t, 3.2))) { o.montre = 1; ev.perso(w, t, o); }
     if (!w.obj.includes(o)) continue;
     for (const t of w.betes) if (!t.perso && !t.ok && boites(b.bounds, zone(t, 2.6)) && o.ne > 20) {
@@ -403,6 +417,9 @@ function pouvoirs(w) {
   // silence
   const s = w.silence;
   if (s && s.on) { s.x += s.v / 60 * (1 + clamp((h.position.x / U - s.x - 14) / 10, 0, 1.5)); for (const o of [...w.obj]) if (o.b.bounds.max.x < s.x * U) oter(w, o, ['#fff']); if (h.position.x < s.x * U + 6) mourir(w, '…'); }
+  // la lave : tout le monde y fond, sauf une flamme
+  for (const l of w.laves) for (const o of [...w.obj]) if (o !== w.porte && o !== w.monture && o.b.bounds.max.y > (l.y + .3) * U && o.b.position.x > l.x0 * U && o.b.position.x < l.x1 * U && !o.b.isStatic) { o.fond = (o.fond || 0) + 1; if (o.fond % 6 === 0) eclats(w, o.b.position.x, l.y * U, 1, ['#ff6a2b', '#ffcc2e'], 2, -.05); if (o.fond > (MATIERES[o.s.mat].brule ? 60 : 210)) oter(w, o, ['#ff6a2b', '#ffcc2e']); }
+  majEnnemis(w); if (w.jeu !== 'libre') return;
   // la lettre perdue
   if (w.perdue && dist(w.perdue, h.position) < 40 + (w.monture ? 24 : 0)) { const q = w.perdue; w.perdue = null; eclats(w, q.x, q.y, 40, ['#ffcc2e', '#fffaf0'], 8); ev.lettre(w, q); }
   // lampe
@@ -452,9 +469,11 @@ function taille() { D = Math.min(devicePixelRatio || 1, 2); L = innerWidth; H = 
 addEventListener('resize', taille); taille();
 const GLYPHES = 'agSQ&eR8?BgdaG';
 function fond(w) {
-  const p = w.pal; g.setTransform(D, 0, 0, D, 0, 0);
+  const p = w.pal; w.page.envers ? g.setTransform(D, 0, 0, -D, 0, D * H) : g.setTransform(D, 0, 0, D, 0, 0);
   g.fillStyle = p.ciel; g.fillRect(0, 0, L, H);
-  const sx = L * .74 - w.cam.x * .02, sy = H * .34, R = Math.min(L, H) * .3; g.fillStyle = p.soleil; g.beginPath(); g.arc(sx, sy, R, 0, 7); g.fill();
+  if (p.etoiles) { g.fillStyle = '#ffffff'; for (let i = 0; i < 90; i++) { g.globalAlpha = .3 + .7 * Math.abs(Math.sin(w.t * .02 + i)); g.fillRect(((i * 197.3 - w.cam.x * .03) % L + L) % L, (i * 91.7) % (H * .8), 1.5 + i % 3, 1.5 + i % 3); } g.globalAlpha = 1; }
+  if (p.lignes) { g.strokeStyle = p.lignes; g.lineWidth = 1.5; const o = (w.cam.y * E * .2) % 34; for (let y = -o; y < H; y += 34) { g.beginPath(); g.moveTo(0, y); g.lineTo(L, y); g.stroke(); } g.strokeStyle = '#ff8a9a'; g.lineWidth = 2.5; const x = ((L * .16 - w.cam.x * E * .12) % (L * 1.6) + L * 1.6) % (L * 1.6); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  const sx = L * .74 - w.cam.x * .02, sy = H * .34, R = p.lignes ? 0 : Math.min(L, H) * .3; g.fillStyle = p.soleil; g.beginPath(); g.arc(sx, sy, R, 0, 7); g.fill();
   g.save(); g.beginPath(); g.arc(sx, sy, R, 0, 7); g.clip(); g.fillStyle = p.ciel; for (let i = 0; i < 9; i++) { const y = sy + R * (.05 + i * .115); g.fillRect(sx - R, y, R * 2, 1.5 + i * 1.5); } g.restore();
   g.textBaseline = 'alphabetic'; g.textAlign = 'center';
   const couche = (k, c, t, y, esp, dec) => { g.fillStyle = c; g.font = `400 ${t}px "Abril Fatface",Didot,Georgia,serif`; const o = w.cam.x * E * k, i0 = Math.floor((o - t) / esp); for (let i = i0; i < i0 + L / esp + 4; i++) { const j = ((i * 5 + dec) % 14 + 14) % 14; g.fillText(GLYPHES[j], i * esp - o + esp / 2, y + (j % 4) * t * .09); } g.fillRect(0, y + t * .12, L, H); };
@@ -466,7 +485,7 @@ function oiseaux(w) { // des accents circonflexes en vol
   for (let i = 0; i < 7; i++) { const x = ((i * 53 + (i > 3 ? 400 : 0) + w.t * (.5 + (i > 3) * .2) - w.cam.x * .06) % (L + 200) + L + 200) % (L + 200) - 100, y = H * (.2 + (i > 3) * .1) + (i * 29 % 50), b = Math.sin(w.t * .12 + i) * 5, s = 9 + i % 3 * 2; g.beginPath(); g.moveTo(x - s, y + b); g.lineTo(x, y); g.lineTo(x + s, y + b); g.stroke(); }
   g.globalAlpha = 1;
 }
-function versEcran(w) { const t = w.secousse && !DOUX ? w.secousse * .5 : 0; g.setTransform(D * E, 0, 0, D * E, D * (L / 2 - w.cam.x * E + (Math.random() - .5) * t), D * (H * w.cam.f - w.cam.y * E + (Math.random() - .5) * t)); }
+function versEcran(w) { const t = w.secousse && !DOUX ? w.secousse * .5 : 0; if (w.page.envers) { g.setTransform(D * E, 0, 0, -D * E, D * (L / 2 - w.cam.x * E), D * (H - H * w.cam.f + w.cam.y * E)); return; } g.setTransform(D * E, 0, 0, D * E, D * (L / 2 - w.cam.x * E + (Math.random() - .5) * t), D * (H * w.cam.f - w.cam.y * E + (Math.random() - .5) * t)); }
 function arrondi(x, y, a, b, r) { g.beginPath(); g.roundRect(x, y, a, b, r); }
 function dessObj(o, alpha = 1) {
   const s = sprite(o.s), b = o.b; let k = o.ech || 1; if (o.ne < 14) { const t = o.ne / 14; k = 1 + Math.sin(t * Math.PI) * .22 - (1 - t) * .75; }
@@ -562,9 +581,9 @@ function dessiner(w, fant) {
   if (w.page.vitrine && !w.fSol) w.fSol = .55;
   const vh = clamp(H / 40, 12.5, 17); E = Math.min(H / (vh * U), L / (13 * U)); if (L > H * 1.2) E = H / (vh * U);
   if (w.page.vitrine) E = Math.min(H * w.fSol / (8.6 * U), L / ((L > H ? 21 : 12.6) * U));
-  const p = w.pal, f = w.page.vitrine ? w.fSol : L < 700 && H > L ? .56 : .64; w.cam.f = f; g.imageSmoothingQuality = 'high';
+  const p = w.pal, f = w.page.vitrine ? w.fSol : H < 520 ? .5 : L < 700 && H > L ? .56 : .64; w.cam.f = f; g.imageSmoothingQuality = 'high';
   if (!w.cam.pret) { w.cam.pret = 1; }
-  fond(w); oiseaux(w); versEcran(w);
+  fond(w); if (!p.lignes && !p.etoiles) oiseaux(w); versEcran(w);
   const vx0 = w.cam.x - L / E / 2, vx1 = w.cam.x + L / E / 2, vy0 = w.cam.y - H * f / E, vy1 = w.cam.y + H * (1 - f) / E;
   if (w.lettres) dessLettres(w);
   // lampe
@@ -580,6 +599,7 @@ function dessiner(w, fant) {
   for (const r of w.rocs) if (!r.casse) { const a = r.x0 * U, y = r.y0 * U, l = (r.x1 - r.x0) * U, h = (r.y - r.y0) * U; g.fillStyle = p.mi; g.fillRect(a, y, l, h); g.save(); g.beginPath(); g.rect(a, y, l, h); g.clip(); g.globalAlpha = .25; g.fillStyle = motifTrame(g); g.fillRect(a + l * .55, y, l, h); g.restore(); g.strokeStyle = ENCRE; g.lineWidth = 3; g.strokeRect(a, y, l, h); g.lineWidth = 4; g.lineJoin = 'miter'; g.beginPath(); for (const k of [[.5,0,.35,.16,.62,.3,.4,.46,.66,.62,.45,.8,.55,1],[.62,.3,.95,.38],[.4,.46,.05,.54],[.66,.62,1,.72],[.35,.16,.04,.2]]) for (let i = 0; i < k.length; i += 2) g[i ? 'lineTo' : 'moveTo'](a + k[i] * l, y + k[i + 1] * h); g.stroke(); }
   for (const q of w.portes) { const a = q.x0 * U, y = (q.y0 - q.o * 3.5) * U, l = (q.x1 - q.x0) * U, h = (q.y - q.y0) * U; g.save(); g.beginPath(); g.rect(a - 6, q.y0 * U, l + 12, h); g.clip(); g.fillStyle = p.herbe; g.fillRect(a, y, l, h); g.strokeStyle = ENCRE; g.lineWidth = 3; g.strokeRect(a + 1.5, y, l - 3, h); g.beginPath(); for (let i = 1; i < 5; i++) { g.moveTo(a, y + h * i / 5); g.lineTo(a + l, y + h * i / 5); } g.stroke(); if (q.serrure) { g.fillStyle = '#ffcc2e'; g.beginPath(); g.arc(a + l / 2, y + h * .55, 14, 0, 7); g.fill(); g.stroke(); g.fillStyle = ENCRE; g.beginPath(); g.arc(a + l / 2, y + h * .55 - 3, 4, 0, 7); g.fill(); g.fillRect(a + l / 2 - 2, y + h * .55, 4, 8); } g.restore(); }
   for (const o of w.obj) if (o !== w.monture && o !== w.porte) dessObj(o);
+  dessEnnemis(w);
   if (w.perdue) { const q = w.perdue, y = q.y + Math.sin(w.t * .05) * 7; g.save(); g.translate(q.x, y); g.rotate(Math.sin(w.t * .031) * .12); g.globalAlpha = .3; g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(0, 0, 36 + Math.sin(w.t * .08) * 4, 0, 7); g.fill(); g.globalAlpha = 1; g.font = '400 52px "Abril Fatface",Georgia,serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = ENCRE; g.lineWidth = 9; g.strokeText(q.c, 0, 18); g.fillStyle = '#ffcc2e'; g.fillText(q.c, 0, 18); g.restore(); }
   fantome(w);
   if (w.monture && w.monture.immerge) { const { x, y } = w.h.position; dessObj(w.monture); g.lineWidth = 4; g.strokeStyle = ENCRE; g.fillStyle = '#e8f7ff'; g.beginPath(); g.arc(x, y, 21, 0, 7); g.fill(); g.stroke(); g.save(); g.translate(x, y); g.scale(.62, .62); g.translate(-x, -y); braise(w); g.restore(); }
@@ -590,6 +610,7 @@ function dessiner(w, fant) {
   for (const e of w.eaux) { const a = e.x0 * U, b = e.x1 * U, y = e.y * U; g.fillStyle = p.eau; g.globalAlpha = .34; g.beginPath(); g.moveTo(a, e.fond * U); g.lineTo(a, y); if (e.gel) g.lineTo(b, y); else for (let x = a; x <= b; x += 10) g.lineTo(x, y + Math.sin(x * .045 + w.t * .05) * 4); g.lineTo(b, e.fond * U); g.fill(); g.globalAlpha = 1;
     if (e.gel) { g.fillStyle = '#d6f6fb'; g.strokeStyle = ENCRE; g.lineWidth = 3; arrondi(a, y, b - a, .6 * U, 4); g.fill(); g.stroke(); g.strokeStyle = '#fff'; g.beginPath(); for (let x = a + 30; x < b - 20; x += 64) { g.moveTo(x, y + 16); g.lineTo(x + 14, y + 7); } g.stroke(); }
     else { g.strokeStyle = '#fffaf0'; g.lineWidth = 3; g.lineCap = 'round'; for (let j = 0; j < 4; j++) for (let x = a + 24 + j * 19; x < b - 40; x += 92) { g.globalAlpha = j ? .35 : .95; const yy = y + j * 34 + (j ? 8 : 0); g.beginPath(); for (let k = 0; k <= 34; k += 6) { const xx = x + k + Math.sin(w.t * .02 + j) * 8; g[k ? 'lineTo' : 'moveTo'](xx, yy + Math.sin(xx * .045 * (j ? 2.4 : 1) + w.t * .05) * 4); } g.stroke(); } g.globalAlpha = 1; } }
+  for (const l of w.laves) { const a = l.x0 * U, b = l.x1 * U, y = l.y * U; g.fillStyle = '#ff5a2a'; g.beginPath(); g.moveTo(a, l.fond * U); g.lineTo(a, y); for (let x = a; x <= b; x += 10) g.lineTo(x, y + Math.sin(x * .03 + w.t * .03) * 5); g.lineTo(b, l.fond * U); g.globalAlpha = .9; g.fill(); g.globalAlpha = 1; g.fillStyle = '#ffcc2e'; for (let i = 0; i < (b - a) / 46; i++) { const q = (w.t * .006 + i * .37) % 1; g.globalAlpha = 1 - q; g.beginPath(); g.arc(a + 20 + i * 46, l.fond * U - 10 - q * (l.fond - l.y) * U * .9, 4 + i % 3 * 3, 0, 7); g.fill(); } g.globalAlpha = 1; g.strokeStyle = '#ffcc2e'; g.lineWidth = 4; g.beginPath(); for (let x = a; x <= b; x += 10) g[x > a ? 'lineTo' : 'moveTo'](x, y + Math.sin(x * .03 + w.t * .03) * 5); g.stroke(); }
   // ronces
   for (const r of w.ronces) if (!r.casse) { g.save(); const a = r.x0 * U, l = (r.x1 - r.x0) * U, y = r.y0 * U, h = (r.y - r.y0) * U; if (r.feu) g.globalAlpha = r.feu / 80; g.lineCap = 'round'; for (const [c, lg] of [[ENCRE, 13], ['#2b8a55', 7]]) { g.strokeStyle = c; g.lineWidth = lg; g.beginPath(); for (let i = 0; i < 5; i++) { const x = a + l * (i + .5) / 5; g.moveTo(x, y + h); g.bezierCurveTo(x + 46, y + h * .7, x - 50, y + h * .4, x + (i % 2 ? 14 : -14), y + 4); } g.stroke(); } g.fillStyle = '#e8402f'; g.strokeStyle = ENCRE; g.font = '400 44px "Abril Fatface",serif'; g.textAlign = 'center'; g.lineWidth = 5; g.lineJoin = 'round'; for (let i = 0; i < 9; i++) { const x = a + l * ((i * .37 + .12) % 1), yy = y + h * (.2 + i * .1); g.strokeText('*', x, yy + 10); g.fillText('*', x, yy + 10); } g.restore(); }
   terrain(w);
@@ -605,7 +626,7 @@ function dessiner(w, fant) {
   // carburant, chaleur
   const jauge = (v, c) => { const x = w.h.position.x - 26, y = w.h.position.y - 62; g.fillStyle = ENCRE; arrondi(x - 3, y - 3, 58, 13, 6); g.fill(); g.fillStyle = c; arrondi(x, y, Math.max(6, 52 * v), 7, 3.5); g.fill(); };
   if (w.monture && w.monture.P('vole')) jauge(w.monture.carb / 320, '#ffcc2e'); else if (w.chaleur < .98 && w.jeu === 'libre' && !w.porte) jauge(w.chaleur, '#ff6a2b');
-  if (w.jeu === 'libre' && !fant && !w.porte && !w.monture && !w.page.vitrine) { const c = cible(w); if (c) { const txt = c.P && c.P('glisse') ? 'glisser' : c.monte ? 'monter' : 'prendre', b = c.b.bounds, x = (b.min.x + b.max.x) / 2, y = b.min.y - 14; g.font = '700 16px "Familjen Grotesk",sans-serif'; g.textAlign = 'center'; const cl = matchMedia('(pointer:coarse)').matches ? txt : 'E  ' + txt, l = g.measureText(cl).width + 20; g.fillStyle = ENCRE; arrondi(x - l / 2, y - 22, l, 26, 5); g.fill(); g.fillStyle = '#fffaf0'; g.fillText(cl, x, y - 4); } }
+  if (w.jeu === 'libre' && !fant && !w.porte && !w.monture && !w.page.vitrine) { const c = cible(w); if (c) { const txt = c.P && c.P('glisse') ? 'glisser' : c.monte ? 'monter' : 'prendre', b = c.b.bounds, x = (b.min.x + b.max.x) / 2, y = b.min.y - 14; g.font = '700 16px "Familjen Grotesk",sans-serif'; g.textAlign = 'center'; const cl = matchMedia('(pointer:coarse)').matches ? txt : 'E  ' + txt, l = g.measureText(cl).width + 20; g.save(); if (w.page.envers) { g.translate(0, 2 * y - 18); g.scale(1, -1); } g.fillStyle = ENCRE; arrondi(x - l / 2, y - 22, l, 26, 5); g.fill(); g.fillStyle = '#fffaf0'; g.fillText(cl, x, y - 4); g.restore(); } }
   // nuit
   if (w.page.nuit) { const k = ombre.width / L; go.setTransform(1, 0, 0, 1, 0, 0); go.globalCompositeOperation = 'source-over'; go.clearRect(0, 0, ombre.width, ombre.height); go.fillStyle = `rgba(8,4,24,${.965 * (1 - w.tint)})`; go.fillRect(0, 0, ombre.width, ombre.height); go.globalCompositeOperation = 'destination-out'; const halo = (x, y, r) => { const X = ((x - w.cam.x) * E + L / 2) * k, Y = ((y - w.cam.y) * E + H * f) * k, R = r * E * k; const d = go.createRadialGradient(X, Y, R * .25, X, Y, R); d.addColorStop(0, '#000'); d.addColorStop(.6, '#000b'); d.addColorStop(1, '#0000'); go.fillStyle = d; go.fillRect(X - R, Y - R, R * 2, R * 2); }; halo(w.h.position.x, w.h.position.y, 150); for (const o of w.obj) halo(o.b.position.x, o.b.position.y, o.P('lumiere') || o.P('feu') ? 620 : 70); halo(lx, ly - 145, 80); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(ombre, 0, 0, can.width, can.height); versEcran(w); }
   // silence
@@ -614,6 +635,7 @@ function dessiner(w, fant) {
     if (w.page.voles) { g.font = '400 26px "Abril Fatface",serif'; g.textAlign = 'right'; w.page.voles.forEach((m, i) => { g.globalAlpha = .35; g.fillText(m, x - 20, oy + 110 + i * 34 + Math.sin(w.t * .04 + i) * 5); }); g.globalAlpha = 1; } }
   // l'iris : chaque page s'ouvre sur la flamme
   if (w.t < 34 && !w.page.vitrine && !DOUX) { const k = (w.t / 34) ** 2, X = w.h.position.x, Y = w.h.position.y; g.fillStyle = ENCRE; g.beginPath(); g.rect(vx0 - 80, vy0 - 80, vx1 - vx0 + 160, vy1 - vy0 + 160); const R = 26 + k * Math.hypot(L, H) / E; g.moveTo(X + R, Y); g.arc(X, Y, R, 0, Math.PI * 2, true); g.closePath(); g.fill(); }
+  barreBoss(w); versEcran(w);
   if (fant) { // l'objet en attente
     const o = fant; if (!o.apercu) o.apercu = { s:o.s, ne:99, com:{ x:o.s.w * U / 2, y:o.s.h * U / 2 }, b:{ position:{ x:0, y:0 }, angle:0 } };
     o.apercu.b.position.x = o.x; o.apercu.b.position.y = o.y + Math.sin(performance.now() * .005) * 3; o.apercu.b.angle = o.a; dessObj(o.apercu, o.ok ? .88 : .35);
@@ -621,4 +643,4 @@ function dessiner(w, fant) {
     if (w.plaques.length) { o.kg ??= corps(o.s, 0, 0).poids; const t = 'Pèse ' + nbr(o.kg); g.font = '700 18px "Familjen Grotesk",system-ui,sans-serif'; g.textAlign = 'center'; const k = g.measureText(t).width + 22, yy = o.y - h / 2 - 48; g.fillStyle = ENCRE; arrondi(o.x - k / 2, yy, k, 30, 5); g.fill(); g.fillStyle = '#fffaf0'; g.fillText(t, o.x, yy + 21); }
   }
 }
-const versMonde = (w, sx, sy) => ({ x:(sx - L / 2) / E + w.cam.x, y:(sy - H * (w.cam.f || .64)) / E + w.cam.y });
+const versMonde = (w, sx, sy0) => { const sy = w.page.envers ? H - sy0 : sy0; return { x:(sx - L / 2) / E + w.cam.x, y:(sy - H * (w.cam.f || .64)) / E + w.cam.y }; };

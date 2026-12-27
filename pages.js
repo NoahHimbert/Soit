@@ -1,3 +1,4 @@
+// Soit. Créé par Noah Himbert. © 2026, tous droits réservés.
 // Les pages du livre. Une page = une suite de morceaux posés de gauche à droite.
 const PALETTES = {
   aube:   { ciel:'#ffd03a', soleil:'#fff1a8', loin:'#ffae34', mi:'#f26a34', sol:'#3a1033', herbe:'#e8402f', eau:'#2f7fd0' },
@@ -5,6 +6,9 @@ const PALETTES = {
   jardin: { ciel:'#ffbfd0', soleil:'#fff0f0', loin:'#ff8dab', mi:'#cb447f', sol:'#3d1042', herbe:'#43a85f', eau:'#3d6fe0' },
   nuit:   { ciel:'#3a2a86', soleil:'#cfc4ff', loin:'#513bb0', mi:'#2a1d66', sol:'#120a30', herbe:'#ff8fb0', eau:'#2f6fd0' },
   soir:   { ciel:'#ffa06a', soleil:'#ffeaa6', loin:'#f77f55', mi:'#bd3f62', sol:'#2c1140', herbe:'#ffcc2e', eau:'#5a4fd0' },
+  cahier: { ciel:'#e9f1fb', soleil:'#ffffff', loin:'#d3e2f5', mi:'#b3cdec', sol:'#1f2c5c', herbe:'#e8402f', eau:'#3d6fe0', lignes:'#b9d2ef' },
+  lave:   { ciel:'#ffb347', soleil:'#fff0a8', loin:'#f58a3a', mi:'#c9442f', sol:'#33101f', herbe:'#ff6a2b', eau:'#2f6fd0' },
+  espace: { ciel:'#1b1348', soleil:'#e9e5ff', loin:'#38297c', mi:'#271b5c', sol:'#0c0726', herbe:'#8adcec', eau:'#2f6fd0', etoiles:1 },
   silence:{ ciel:'#eceaf0', soleil:'#ffffff', loin:'#d3d0dc', mi:'#a9a4b8', sol:'#1d1926', herbe:'#e8402f', eau:'#5a5670' }
 };
 // Les personnages. « secret » n'est lu que par Claude ; aime et déteste servent quand il ne répond pas.
@@ -66,14 +70,29 @@ const PAGES = [
   { titre:'Une étincelle', pal:'soir', par:3, texte:'Un petit dragon ne crache plus de feu depuis que quelqu’un s’est moqué de lui. Toi, le feu, tu connais.', indice:'Il a moins besoin de flammes que de confiance. Fais-le rire, encourage-le.', m:[['sol',7],['mur',4],['sol',9],['perso','dragonnet'],['sol',7]] },
   { titre:'Le nuage trop lourd', pal:'maree', par:3, texte:'Il retient tout depuis des mois. Il aimerait bien pleuvoir, mais il n’y arrive pas.', indice:'Pour une fois, n’essaie pas de le consoler trop vite. Il cherche une bonne raison de pleurer.', m:[['sol',9],['perso','nuage'],['sol',7]] },
   { titre:'Le loup sans voix', pal:'nuit', par:3, texte:'Brume n’a pas hurlé depuis qu’elle a perdu sa meute. Elle a peur que personne ne réponde.', indice:'Une meute, ça se remplace mal. Mais ça peut recommencer avec quelqu’un.', m:[['sol',7],['eau',8],['sol',9],['perso','loup'],['sol',7]] },
-  { titre:'Le dernier mot', pal:'silence', par:3, texte:'Le Silence t’attend, sans courir cette fois. S’il volait tes mots, c’est que personne ne lui en a jamais donné.', indice:'Donne-lui un mot rien que pour lui : un nom, un ami, une chanson.', m:[['sol',10],['perso','silence'],['sol',8]] }
+  { titre:'Le dernier mot', pal:'silence', par:3, texte:'Le Silence t’attend, sans courir cette fois. S’il volait tes mots, c’est que personne ne lui en a jamais donné.', indice:'Donne-lui un mot rien que pour lui : un nom, un ami, une chanson.', m:[['sol',10],['perso','silence'],['sol',8]] },
+  // Chapitre 4 : les ratures. On se bat avec des mots.
+  { titre:'Première rature', pal:'cahier', par:1, texte:'Une rature, c’est un mot qui a mal tourné. Elle ne te laissera pas passer. Respire : le temps ralentit quand tu écris.', indice:'Fais-lui tomber quelque chose de lourd sur la tête. Ou envoie quelqu’un se battre pour toi.', m:[['sol',8],['combat',['rature']],['sol',7]] },
+  { titre:'Taches d’encre', pal:'cahier', par:2, texte:'Ne les coupe pas. Vraiment. Ne les coupe pas.', indice:'L’encre se nettoie à l’eau et se fige au froid.', m:[['sol',8],['combat',['tache','tache']],['sol',7]] },
+  { titre:'Virgules sauvages', pal:'jardin', par:2, texte:'Elles volent, elles piquent, et leurs phrases n’en finissent jamais,', indice:'Le vent les décoiffe. Une épée tenue en main marche aussi, si tu es rapide.', m:[['sol',8],['combat',['virgule','virgule','virgule']],['sol',7]] },
+  { titre:'La gomme', pal:'cahier', par:2, texte:'Tout ce qu’elle touche disparaît. Tes objets, surtout.', indice:'Une explosion ne s’efface pas. Et sa bague est en métal.', m:[['sol',8],['combat',['gomme']],['sol',7]] },
+  { titre:'Points d’exclamation', pal:'soir', par:3, texte:'Ils crient. Fort. Et droit sur toi !', indice:'Mets un mur entre vous, ou protège-toi avec un bouclier.', m:[['sol',9],['combat',['point','point']],['sol',7]] },
+  { titre:'Récréation', pal:'cahier', par:4, texte:'Toute la classe est là. Personne ne surveille.', indice:'Une musique les fait danser, un repas les distrait. Ensuite, frappe fort.', m:[['sol',9],['combat',['rature','tache','virgule','point']],['sol',7]] },
+  { titre:'La Grande Rature', pal:'nuit', par:5, texte:'Une page entière de colère. Elle fonce, elle se cogne, elle recommence.', indice:'Laisse-la foncer, saute ou recule, puis frappe quand elle voit des étoiles.', m:[['sol',10],['combat',['grande']],['sol',7]] },
+  // Chapitre 5 : le monde change de règles
+  { titre:'Bain de lave', pal:'lave', par:0, texte:'De la lave. Tout le monde a peur de la lave. Toi aussi, par habitude.', indice:'Rappelle-toi ce que tu es.', m:[['sol',8],['lave',14],['sol',7]] },
+  { titre:'Un petit pas', pal:'espace', gravite:.3, par:1, texte:'Ici, tout pèse trois fois rien. Même les éléphants.', indice:'Garde le saut appuyé : tu iras très loin. Pour le mur, il faudra quand même un mot.', m:[['sol',7],['gouffre',9],['sol',9],['mur',7],['sol',8]] },
+  { titre:'Rafales', pal:'maree', vent:true, par:2, texte:'Le vent souffle par à-coups, et toujours dans le mauvais sens.', indice:'Avance pendant les accalmies. Derrière un objet lourd, le vent ne t’atteint pas. Les choses légères, elles, s’envolent.', m:[['sol',9],['gouffre',5],['sol',20],['mur',3],['sol',8]] },
+  { titre:'Sens dessus dessous', pal:'jardin', envers:true, par:3, texte:'Quelqu’un a tenu la page à l’envers. Rien d’autre n’a changé, promis.', indice:'Le bas est en haut. Tout marche comme d’habitude, c’est ta tête qu’il faut retourner.', m:[['sol',8],['gouffre',6],['sol',7],['ronces'],['sol',7],['mur',4],['sol',8]] },
+  { titre:'La fonderie', pal:'lave', par:3, texte:'D’abord le feu, ensuite l’eau. Entre les deux, du monde.', indice:'La lave t’accueille, l’eau non. Tes objets, c’est l’inverse.', m:[['sol',7],['lave',9],['sol',7],['combat',['rature','gomme']],['sol',7],['eau',9],['sol',7]] },
+  { titre:'Le Stylo rouge', pal:'cahier', par:3, texte:'Il a barré tes solutions, volé tes facilités et raturé le monde. Il déteste les répétitions.', indice:'Regarde ce qu’il craint, en haut. Une chose différente à chaque fois. Le mieux, c’est quand il est planté dans le sol.', m:[['sol',10],['combat',['stylo']],['sol',9]] }
 ];
 // La page du jour : la même pour tout le monde, tirée de la date.
 const BAC = (al, e, k = 1) => [() => ['gouffre',e(5,7 + Math.round(k * 1.5))], () => ['mur',e(3,5 + Math.round(k))], () => ['eau',e(7,11 + Math.round(k))], () => ['ronces'], () => ['plaque',e(6,10 + Math.round(k * 2))], () => ['pluie',e(11,15 + Math.round(k))],
   () => al() < .5 ? ['bete','chat','mangeable','J’ai faim.'] : ['bete','geant','doux musique','Je me sens seul.'], () => ['cle'], () => ['roc'], () => ['noyee',e(6,9)]];
 // Le mode sans fin : une page après l'autre, de plus en plus chargée.
 function pageInfinie(k) {
-  const al = Math.random, e = (a, b) => a + Math.floor(al() * (b - a + 1)), bac = BAC(al, e, Math.min(2, k / 8)), n = k < 3 ? 1 : k < 9 ? 2 : 3, m = [['sol',7]];
+  const al = Math.random, e = (a, b) => a + Math.floor(al() * (b - a + 1)), bac = [...BAC(al, e, Math.min(2, k / 8)), () => ['lave',e(7,12)], () => ['combat', [['rature'],['tache'],['virgule','virgule'],['point'],['gomme'],['rature','virgule']][e(0, Math.min(5, 1 + k))]], () => ['combat', [['rature','tache','mini','virgule'][e(0,3)]]]], n = k < 3 ? 1 : k < 9 ? 2 : 3, m = [['sol',7]];
   for (let i = 0; i < n; i++) { m.push(bac.splice(e(0, bac.length - 1), 1)[0]()); m.push(['sol',7]); }
   return { id:null, infini:true, titre:`Page ${k + 1}`, pal:['aube','maree','jardin','nuit','soir'][k % 5], par:n, texte:'', indice:'Garde tes mots les plus polyvalents pour la fin.', m };
 }
@@ -92,14 +111,16 @@ function pageDuJour(d) {
 // Une page écrite par Claude : on ne garde que ce que le moteur sait construire.
 function validerPage(o) {
   if (!o || !Array.isArray(o.m)) return null;
-  const lim = { gouffre:[4,9], mur:[2,6], eau:[6,13], pluie:[8,18], plaque:[4,14], noyee:[6,10] }, m = [['sol',7]];
+  const lim = { gouffre:[4,9], mur:[2,6], eau:[6,13], pluie:[8,18], plaque:[4,14], noyee:[6,10], lave:[6,14] }, m = [['sol',7]];
   for (const x of o.m.slice(0, 7)) {
     if (!Array.isArray(x)) continue;
     const [t, a, b, c] = x;
     if (lim[t]) m.push([t, Math.round(Math.min(lim[t][1], Math.max(lim[t][0], +a || lim[t][0])))]);
     else if (t === 'ronces' || t === 'roc' || t === 'cle') m.push([t]);
     else if (t === 'bete') { const v = String(b || '').split(/\s+/).filter(k => ETIQ.includes(k)); m.push(['bete', a === 'chat' ? 'chat' : 'geant', v.length ? v.join(' ') : 'doux', String(c || '…').slice(0, 90)]); }
-    else if (t === 'perso' && a && typeof a === 'object') m.push(['perso', { corps:PERSOS[a.corps] ? a.corps : 'fantome', nom:String(a.nom || 'Quelqu’un').slice(0, 24), dit:String(a.dit || '…').slice(0, 110), envie:String(a.envie || 'un peu de compagnie').slice(0, 120), secret:String(a.secret || '').slice(0, 260), besoins:(Array.isArray(a.besoins) && a.besoins.length > 2 ? a.besoins.slice(0, 3).map(String) : ['être écouté', 'recevoir une chose qui lui ressemble', 'rire ou s’émouvoir']).map((n, i) => ({ n:n.slice(0, 120), i:'Demande-toi ce qui lui manque vraiment.', r:[/ami|calin|coeur|ecoute|chien|chat/, /livre|musique|guitare|fleur|lampe/, /canard|gateau|blague|clown|peluche/][i] })), emo:'triste', aime:['doux','musique','mangeable'], deteste:['effrayant'], merci:'Merci. Vraiment.' }]);
+    else if (t === 'combat') { const l = (Array.isArray(a) ? a : [a]).filter(k => Object.hasOwn(ENN, k) && k !== 'mini').slice(0, 4); if (!l.length) continue; m.push(['combat', l]); }
+    else if (t === 'perso' && typeof a === 'string' && Object.hasOwn(HISTOIRES, a)) m.push(['perso', a]);
+    else if (t === 'perso' && a && typeof a === 'object') m.push(['perso', { corps:PERSOS[a.corps] ? a.corps : 'fantome', nom:String(a.nom || 'Quelqu’un').slice(0, 24), dit:String(a.dit || '…').slice(0, 110), envie:String(a.envie || 'un peu de compagnie').slice(0, 120), secret:String(a.secret || '').slice(0, 260), besoins:(Array.isArray(a.besoins) && a.besoins.length > 2 ? a.besoins.slice(0, 3).map(x => String(x && x.n || x)) : ['être écouté', 'recevoir une chose qui lui ressemble', 'rire ou s’émouvoir']).map((n, i) => ({ n:n.slice(0, 120), i:'Demande-toi ce qui lui manque vraiment.', r:[/ami|calin|coeur|ecoute|chien|chat/, /livre|musique|guitare|fleur|lampe/, /canard|gateau|blague|clown|peluche/][i] })), emo:'triste', aime:['doux','musique','mangeable'], deteste:['effrayant'], merci:'Merci. Vraiment.' }]);
     else continue;
     m.push(['sol',7]);
   }
@@ -129,12 +150,17 @@ const SUCCES = {
   tonne:['Le poids des mots','Poser quelque chose de monumental'], dragon:['Sans selle','Voler sur le dos d’un être vivant'], ami:['Diplomate','Offrir à une bête ce qu’elle voulait'],
   peur:['Mauvaise réputation','Faire fuir une bête'], zip:['Sur le fil','Descendre un câble'], triple:['Mot-valise','Franchir trois obstacles avec un seul mot'],
   course:['Marathonien','Atteindre la page 10 en mode Sans fin'], cancre:['Têtu','S’éteindre dix fois sur la même page'],
+  lave:['Bain moussant','Se rappeler qu’on est une flamme'], premier:['Correction','Vaincre une première rature'], division:['Mauvaise idée','Couper une tache en deux'], bestiaire:['Relecture complète','Vaincre chaque sorte de rature'], stylo:['Vingt sur vingt','Battre le Stylo rouge'], arene:['Dernier mot debout','Tenir cinq vagues dans l’arène'],
   portail:['Raccourci','Passer par un portail'], parole:['Beau parleur','Toucher quelqu’un rien qu’en lui parlant'], fin:['Soit','Donner au Silence son premier mot'],
   neuf:['Néologue','Faire inventer dix mots à Claude'], lexique:['Lexicographe','Cinquante mots dans la collection'], boss:['Le dernier mot','Battre le Voleur de mots']
 };
 
-PAGES.forEach((q, i) => { if (i < 20) q.lettre = { i, c:PHRASE[i] }; if (i >= 20) q.regle = { txt:'Trois envies cachées à deviner. Un cœur chacune.' }; });
+PAGES.forEach((q, i) => { if (i < 20) q.lettre = { i, c:PHRASE[i] }; if (i >= 20 && i < 27) q.regle = { txt:'Trois envies cachées à deviner. Un cœur chacune.' }; });
 // Les temps à battre, en soixantièmes de seconde : or, argent, bronze.
-const longueur = p => p.m.reduce((a, [t, n]) => a + (t === 'mur' ? 0 : typeof n === 'number' ? n + (t === 'plaque' ? 0 : t === 'noyee' ? 6.9 : 0) : { ronces:4.4, roc:3.8, cle:16.5 }[t] || 7), 0);
-const cibles = p => { if (p.libre || p.infini || p.m.some(k => k[0] === 'perso')) return null; const o = longueur(p) * U / 3.5 * 1.2 + p.par * 80 + 50; return [o, o * 1.6, o * 2.6]; };
+const longueur = p => p.m.reduce((a, [t, n]) => a + (t === 'mur' ? 0 : typeof n === 'number' ? n + (t === 'plaque' ? 0 : t === 'noyee' ? 6.9 : 0) : { ronces:4.4, roc:3.8, cle:16.5, combat:15.9 }[t] || 7), 0);
+const cibles = p => { if (p.libre || p.infini || p.m.some(k => k[0] === 'perso')) return null; const o = longueur(p) * U / 3.5 * 1.2 / (p.vent ? .6 : 1) + p.par * 80 + 50 + p.m.reduce((a, k) => a + (k[0] === 'combat' ? k[1].reduce((b, t) => b + (ENN[t].boss ? 1500 : 240), 0) : 0), 0); return [o, o * 1.6, o * 2.6]; };
 const medaille = (p, t) => { const c = cibles(p); return !c || !t ? -1 : t <= c[0] ? 0 : t <= c[1] ? 1 : t <= c[2] ? 2 : -1; };
+
+// L'arène : des vagues de plus en plus fournies, au même endroit.
+const pageArene = () => ({ id:null, infini:true, arene:true, titre:'Vague 1', pal:'cahier', par:99, texte:'', indice:'Garde de l’encre pour la suite, et varie tes armes.', m:[['sol',9],['combat',['rature']],['sol',7]] });
+function listeVague(n) { if (n % 5 === 4) return n > 8 ? ['grande','virgule'] : ['grande']; const s = ['rature','tache','virgule','point','gomme'].slice(0, 2 + Math.min(3, n)), l = []; for (let i = 0; i < Math.min(6, 1 + Math.ceil(n * .7)); i++) l.push(s[Math.floor(Math.random() * s.length)]); return l; }
